@@ -1,0 +1,66 @@
+{
+  "claim": "partial result",
+  "excluded": [
+    "manifest.json"
+  ],
+  "file_count": 14,
+  "files": {
+    "README.md": {
+      "bytes": 4036,
+      "sha256": "f52e7fbeccef68496f87f23ea4b59688b80ef58c744aefcaa0f81727b5dd6877"
+    },
+    "analytic_audit.py": {
+      "bytes": 27092,
+      "sha256": "b9000bd8661c570238d30db930d5f709025c14d341e192624b0acd4f5ec2de1e"
+    },
+    "check_output.txt": {
+      "bytes": 1335,
+      "sha256": "2291f2d6f5e84aeae85d73cc61e3a058974516138f47553b1c50742e6a6dab55"
+    },
+    "data/analytic_results.json": {
+      "bytes": 28529,
+      "sha256": "378eb5eef2839da37dd1265847ef6d3116afd18f69ea125c71087da0a98847fc"
+    },
+    "data/charm_and_neutrino.json": {
+      "bytes": 77358,
+      "sha256": "0f01c7c9bb33f1ed43c3fc085362689b0901cdba29dbb56e71063f10953bd6e0"
+    },
+    "data/dglap_zr_evolution.json": {
+      "bytes": 49120,
+      "sha256": "9448082cb44c3c6b9dc8c590421882ea271802fb69497e48e082936bacd6997e"
+    },
+    "data/rcbk_evolution.json": {
+      "bytes": 188208,
+      "sha256": "1041a1cc908ae156e22da67159fe7c527b9e79b5dd5f62094611ecdf5a1a37da"
+    },
+    "log.md": {
+      "bytes": 3902,
+      "sha256": "742288e8d80e31ff2bd2618799050bca735b505f033984d02ce85a9bf30d7cc3"
+    },
+    "pc1996_solver.cpp": {
+      "bytes": 105809,
+      "sha256": "06fddb021e3f3504550f578e4d49900ac4235168a44285966360946e8c96df2b"
+    },
+    "proof.md": {
+      "bytes": 31778,
+      "sha256": "0cc03fea36d36edf0bc20aa914a55f606d7476664eaf2e1e679dc73e190e6b9a"
+    },
+    "trace/events.jsonl": {
+      "bytes": 693151,
+      "sha256": "ae678d7c01ea28c14f6e27c2f5ad54528c48166c0b2c14d07119a4ebd3fdfb86"
+    },
+    "trace/manifest.json": {
+      "bytes": 999,
+      "sha256": "3e0c71c5e0cb1e62c0b0a998406a6b54231abb19b0a73fc1eac0e60613616069"
+    },
+    "verify.py": {
+      "bytes": 37095,
+      "sha256": "23b6b109753fb9364b714be0d86b0b2574a27c2eebedb4e953ed00563473e797"
+    },
+    "verify.sh": {
+      "bytes": 255,
+      "sha256": "38b1a61e4dfbd82c7e73f6ae5dd4f135c0cf87935bd455122769263d8753e78f"
+    }
+  },
+  "problem": "PC-1996"
+}

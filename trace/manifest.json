@@ -1,0 +1,37 @@
+{
+  "format": "pc-trace/1",
+  "problem": "PC-1996",
+  "models": [
+    "Google Antigravity (default)"
+  ],
+  "harness": "Antigravity CLI",
+  "started": "2026-12-27T19:54:01Z",
+  "ended": "2026-12-27T20:30:21Z",
+  "events": 417,
+  "events_with_time": 417,
+  "complete": false,
+  "omitted": [
+    "System prompts, internal reasoning, user/parent coordination messages, and private/account identifiers omitted per pc-trace/1.",
+    "Long tool arguments/outputs truncated at 3500 chars (130 events carry truncated=true, including upstream transcript truncation)."
+  ],
+  "removed": {
+    "user_path_scratch": 417,
+    "username": 857,
+    "user_path_home": 52,
+    "conv_id": 36,
+    "hostname": 37,
+    "sc_id": 216,
+    "email": 6,
+    "account": 6,
+    "parent_id": 6
+  },
+  "unreadable_lines": 0,
+  "kind": "session",
+  "sources": [
+    {
+      "name": "session_transcript_redacted",
+      "sha256": "3eccb9cc66d1fa4013b9109ca2802a5e1bc581d0168c23d39f795692a14637ce",
+      "records": 336
+    }
+  ]
+}
