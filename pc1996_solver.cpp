@@ -1262,21 +1262,179 @@ double peterson_val(double z, double eps, double norm) {
 }
 
 // Compute neutrino energy spectrum dN_int / dE_nu (CC interactions in detector)
+// Compute neutrino energy spectrum dN_int / dE_nu (CC interactions in detector)
 // from a tabulated d^2 sigma_c / (dy dpT) [mb / GeV] (per proton, i.e., c + cbar = 2*c!).
-// Uses exact boosted rest-frame isotropic decay kinematics into detector pseudorapidity cut [eta_min, eta_max]!
+// Uses exact boosted rest-frame isotropic decay kinematics projected onto each detector's
+// actual transverse footprint at distance L downstream of IP1, normalized strictly to the
+// detector's published target mass M_det (so rho_A = M_det / (A_det * m_u) identically!).
 // Channel inputs (PDG 2024):
 //   D0  (f=0.606): BR(e+ X) = 0.0649, BR(mu+ X) ~ 0.0649, m_H = 1.86484 GeV
 //   D+  (f=0.244): BR(e+ X) = 0.1607, BR(mu+ X) ~ 0.1607, m_H = 1.86966 GeV
 //   Ds+ (f=0.081): BR(e+ X) = 0.0650, BR(tau+ nu_tau) = 0.0535, m_H = 1.96835 GeV
 //   Lc+ (f=0.061): BR(e+ X) = 0.0395, m_H = 2.28646 GeV
+constexpr double M_U_KG = 1.6605390666e-27;  // atomic mass unit [kg] (1 u = 1/N_A g)
+
 struct DetectorSpec {
     std::string name;
+    std::string footprint_desc;
     double sqrt_s;
     double lumi_ifb;
-    double rho_A_cm2;  // areal nucleon density [nucleons / cm^2]
-    double eta_min;
-    double eta_max;
+    double distance_m;   // distance from ATLAS IP1 [m]
+    double mass_kg;      // actual target mass [kg]
+    // shape: 0 = centered disk (r <= r_max_m),
+    //        1 = centered rectangle [-x1_m, x1_m] x [-y1_m, y1_m] (x0=y0=0),
+    //        2 = off-axis first-quadrant rectangle [x0_m, x1_m] x [y0_m, y1_m]
+    int shape;
+    double r_max_m;      // used if shape == 0
+    double x0_m, x1_m;   // used if shape == 1 or 2
+    double y0_m, y1_m;   // used if shape == 1 or 2
+    double area_cm2;     // exact transverse area [cm^2]
+    double rho_A_cm2;    // exact areal nucleon density = mass_kg / (area_cm2 * M_U_KG)
+    double eta_min;      // reference min eta (for metadata)
+    double eta_max;      // reference max eta (for metadata)
 };
+
+// Exact azimuthal fraction g_D(r) of the circle of radius r [m] lying inside detector footprint D.
+// Satisfies int_0^inf 2*pi*r*g_D(r)*dr == Area(D) identically.
+double det_azimuth_frac(const DetectorSpec& det, double r) {
+    if (r < 0.0) return 0.0;
+    if (det.shape == 0) {
+        return (r <= det.r_max_m) ? 1.0 : 0.0;
+    }
+    if (r <= 1e-15) {
+        return (det.shape == 1) ? 1.0 : ((det.x0_m == 0.0 && det.y0_m == 0.0) ? 0.25 : 0.0);
+    }
+    // First-quadrant rectangle [x0, x1] x [y0, y1]
+    double phi_x_lo = 0.0, phi_x_hi = 0.0;
+    if (r <= det.x0_m) return 0.0;
+    phi_x_hi = (det.x0_m <= 0.0) ? (0.5 * PI) : std::acos(std::clamp(det.x0_m / r, 0.0, 1.0));
+    phi_x_lo = (r <= det.x1_m) ? 0.0 : std::acos(std::clamp(det.x1_m / r, 0.0, 1.0));
+    if (r <= det.y0_m) return 0.0;
+    double phi_y_lo = (det.y0_m <= 0.0) ? 0.0 : std::asin(std::clamp(det.y0_m / r, 0.0, 1.0));
+    double phi_y_hi = (r <= det.y1_m) ? (0.5 * PI) : std::asin(std::clamp(det.y1_m / r, 0.0, 1.0));
+    double lo = std::max(phi_x_lo, phi_y_lo);
+    double hi = std::min(phi_x_hi, phi_y_hi);
+    if (hi <= lo) return 0.0;
+    double dphi = hi - lo;
+    return (det.shape == 1) ? (2.0 * dphi / PI) : (dphi / (2.0 * PI));
+}
+
+// Compute exact acceptance probability f_acc(theta_H, dth) onto detector footprint D,
+// averaging uniformly over hadron azimuth phi_H and decay azimuth psi.
+double det_acceptance(const DetectorSpec& det, double theta_H, double dth) {
+    if (det.shape == 0) {
+        double th_max = std::atan2(det.r_max_m, det.distance_m);
+        if (std::abs(theta_H - dth) >= th_max) return 0.0;
+        if (theta_H + dth <= th_max) return 1.0;
+        double cmax = (th_max * th_max - theta_H * theta_H - dth * dth) /
+                      std::max(2.0 * theta_H * dth, 1e-18);
+        double p_hi = (cmax >= 1.0) ? 0.0 : (cmax <= -1.0 ? PI : std::acos(cmax));
+        return std::max(0.0, (PI - p_hi) / PI);
+    }
+    // Small-angle tangent plane at L = distance_m (theta ~ 1e-3 rad, O(theta^2) ~ 1e-6)
+    double rH = det.distance_m * std::tan(theta_H);
+    double dr = det.distance_m * std::tan(std::min(dth, 1.4));
+    double r_lo = std::abs(rH - dr);
+    double r_hi = rH + dr;
+    // Quick bounding rejections
+    double r_det_min = (det.shape == 1) ? 0.0 : std::hypot(det.x0_m, det.y0_m);
+    double r_det_max = std::hypot(det.x1_m, det.y1_m);
+    if (r_lo >= r_det_max || r_hi <= r_det_min) return 0.0;
+    if (det.shape == 1 && r_hi <= std::min(det.x1_m, det.y1_m)) return 1.0;
+
+    if (rH < 1e-12 || dr < 1e-12) return det_azimuth_frac(det, rH + dr);
+
+    // Split alpha in [0, pi] at every rectangle edge/corner radius breakpoint for machine precision
+    std::vector<double> bps;
+    bps.reserve(10);
+    bps.push_back(0.0);
+    bps.push_back(PI);
+    double r_crit[8] = {
+        det.x0_m, det.x1_m, det.y0_m, det.y1_m,
+        std::hypot(det.x0_m, det.y0_m), std::hypot(det.x1_m, det.y0_m),
+        std::hypot(det.x0_m, det.y1_m), std::hypot(det.x1_m, det.y1_m)
+    };
+    double denom = 2.0 * rH * dr;
+    double r2sum = rH * rH + dr * dr;
+    for (double rc : r_crit) {
+        if (rc > r_lo && rc < r_hi) {
+            double ca = (rc * rc - r2sum) / denom;
+            if (ca > -1.0 && ca < 1.0) bps.push_back(std::acos(ca));
+        }
+    }
+    std::sort(bps.begin(), bps.end());
+    static const QuadRule gl12 = gauss_legendre(12);
+    double acc = 0.0;
+    for (size_t i = 0; i + 1 < bps.size(); ++i) {
+        double a0 = bps[i], a1 = bps[i + 1];
+        if (a1 - a0 < 1e-14) continue;
+        double mid = 0.5 * (a0 + a1), hlf = 0.5 * (a1 - a0);
+        for (int k = 0; k < 12; ++k) {
+            double alpha = mid + hlf * gl12.x[k];
+            double r2 = std::max(0.0, r2sum + denom * std::cos(alpha));
+            acc += gl12.w[k] * hlf * det_azimuth_frac(det, std::sqrt(r2));
+        }
+    }
+    return acc / PI;
+}
+
+double det_area_integral_cm2(const DetectorSpec& det) {
+    double r_max = (det.shape == 0) ? det.r_max_m : std::hypot(det.x1_m, det.y1_m);
+    std::vector<double> bps;
+    bps.push_back(0.0);
+    bps.push_back(r_max);
+    if (det.shape != 0) {
+        double rc[6] = {det.x0_m, det.x1_m, det.y0_m, det.y1_m,
+                        std::hypot(det.x1_m, det.y0_m), std::hypot(det.x0_m, det.y1_m)};
+        for (double v : rc) if (v > 0.0 && v < r_max) bps.push_back(v);
+        std::sort(bps.begin(), bps.end());
+    }
+    static const QuadRule gl24 = gauss_legendre(24);
+    double area_m2 = 0.0;
+    for (size_t i = 0; i + 1 < bps.size(); ++i) {
+        double r0 = bps[i], r1 = bps[i + 1];
+        if (r1 - r0 < 1e-14) continue;
+        double mid = 0.5 * (r0 + r1), hlf = 0.5 * (r1 - r0);
+        for (int k = 0; k < 24; ++k) {
+            double rv = mid + hlf * gl24.x[k];
+            area_m2 += gl24.w[k] * hlf * (2.0 * PI * rv * det_azimuth_frac(det, rv));
+        }
+    }
+    return area_m2 * 1e4;  // m^2 -> cm^2
+}
+
+DetectorSpec make_disk_det(std::string name, std::string desc, double sqrt_s, double lumi_ifb,
+                           double dist_m, double r_max_m, double mass_kg) {
+    DetectorSpec d;
+    d.name = std::move(name); d.footprint_desc = std::move(desc);
+    d.sqrt_s = sqrt_s; d.lumi_ifb = lumi_ifb; d.distance_m = dist_m;
+    d.mass_kg = mass_kg; d.shape = 0; d.r_max_m = r_max_m;
+    d.x0_m = d.x1_m = d.y0_m = d.y1_m = 0.0;
+    d.area_cm2 = PI * r_max_m * r_max_m * 1e4;
+    d.rho_A_cm2 = mass_kg / (d.area_cm2 * M_U_KG);
+    double th_max = std::atan2(r_max_m, dist_m);
+    d.eta_min = -std::log(std::tan(0.5 * th_max));
+    d.eta_max = 15.0;
+    return d;
+}
+
+DetectorSpec make_rect_det(std::string name, std::string desc, double sqrt_s, double lumi_ifb,
+                           double dist_m, int shape, double x0_m, double x1_m,
+                           double y0_m, double y1_m, double mass_kg) {
+    DetectorSpec d;
+    d.name = std::move(name); d.footprint_desc = std::move(desc);
+    d.sqrt_s = sqrt_s; d.lumi_ifb = lumi_ifb; d.distance_m = dist_m;
+    d.mass_kg = mass_kg; d.shape = shape; d.r_max_m = 0.0;
+    d.x0_m = x0_m; d.x1_m = x1_m; d.y0_m = y0_m; d.y1_m = y1_m;
+    double a_m2 = (shape == 1) ? (4.0 * x1_m * y1_m) : ((x1_m - x0_m) * (y1_m - y0_m));
+    d.area_cm2 = a_m2 * 1e4;
+    d.rho_A_cm2 = mass_kg / (d.area_cm2 * M_U_KG);
+    double r_outer = std::hypot(x1_m, y1_m);
+    double r_inner = (shape == 1) ? 0.0 : std::hypot(x0_m, y0_m);
+    d.eta_min = -std::log(std::tan(0.5 * std::atan2(r_outer, dist_m)));
+    d.eta_max = (r_inner <= 0.0) ? 15.0 : -std::log(std::tan(0.5 * std::atan2(r_inner, dist_m)));
+    return d;
+}
 
 struct NeutrinoSpectrum {
     std::vector<double> E_edges;
@@ -1397,25 +1555,7 @@ NeutrinoSpectrum compute_neutrino_yields(const DetectorSpec& det,
                         double pper = Es * st;
                         if (ppar <= 0.0) continue;
                         double dth = std::atan2(pper, ppar);
-                        // Exact solid-angle cone overlap with [theta_min, theta_max]
-                        double th_min = 2.0 * std::atan(std::exp(-det.eta_max));
-                        double th_max = 2.0 * std::atan(std::exp(-det.eta_min));
-                        double f_acc = 0.0;
-                        if (theta_H + dth <= th_min || std::abs(theta_H - dth) >= th_max) {
-                            f_acc = 0.0;
-                        } else if (theta_H + dth <= th_max && std::abs(theta_H - dth) >= th_min) {
-                            f_acc = 1.0;
-                        } else {
-                            // Analytic azimuthal fraction where theta_min < theta_nu < theta_max
-                            double cmax = (th_max * th_max - theta_H * theta_H - dth * dth) /
-                                          std::max(2.0 * theta_H * dth, 1e-18);
-                            double cmin = (th_min * th_min - theta_H * theta_H - dth * dth) /
-                                          std::max(2.0 * theta_H * dth, 1e-18);
-                            double p_hi = (cmax >= 1.0) ? 0.0 : (cmax <= -1.0 ? PI : std::acos(cmax));
-                            double p_lo = (cmin >= 1.0) ? 0.0 : (cmin <= -1.0 ? PI : std::acos(cmin));
-                            // theta_nu < th_max corresponds to phi in [p_hi, pi]
-                            f_acc = std::max(0.0, (p_lo - p_hi) / PI);
-                        }
+                        double f_acc = det_acceptance(det, theta_H, dth);
                         if (f_acc <= 0.0) continue;
                         double w_int = w_c * wz * br_nue_eff * wu * wc * f_acc * (cc_pref_e * E_nu);
                         add_bin(out.nue_yield, E_nu, w_int);
@@ -1430,8 +1570,6 @@ NeutrinoSpectrum compute_neutrino_yields(const DetectorSpec& det,
                     double ct = gl_c.x[ic];
                     double st = std::sqrt(std::max(0.0, 1.0 - ct * ct));
                     double wc = 0.5 * gl_c.w[ic];
-                    double th_min = 2.0 * std::atan(std::exp(-det.eta_max));
-                    double th_max = 2.0 * std::atan(std::exp(-det.eta_min));
                     // Direct nu_tau from Ds -> tau nu_tau
                     {
                         double E_nu = g_Ds * E_nu_ds_star * (1.0 + b_Ds * ct);
@@ -1439,18 +1577,7 @@ NeutrinoSpectrum compute_neutrino_yields(const DetectorSpec& det,
                         double pper = E_nu_ds_star * st;
                         if (ppar > 0.0) {
                             double dth = std::atan2(pper, ppar);
-                            double f_acc = 0.0;
-                            if (theta_H + dth <= th_min || std::abs(theta_H - dth) >= th_max) f_acc = 0.0;
-                            else if (theta_H + dth <= th_max && std::abs(theta_H - dth) >= th_min) f_acc = 1.0;
-                            else {
-                                double cmax = (th_max * th_max - theta_H * theta_H - dth * dth) /
-                                              std::max(2.0 * theta_H * dth, 1e-18);
-                                double cmin = (th_min * th_min - theta_H * theta_H - dth * dth) /
-                                              std::max(2.0 * theta_H * dth, 1e-18);
-                                double p_hi = (cmax >= 1.0) ? 0.0 : (cmax <= -1.0 ? PI : std::acos(cmax));
-                                double p_lo = (cmin >= 1.0) ? 0.0 : (cmin <= -1.0 ? PI : std::acos(cmin));
-                                f_acc = std::max(0.0, (p_lo - p_hi) / PI);
-                            }
+                            double f_acc = det_acceptance(det, theta_H, dth);
                             if (f_acc > 0.0) {
                                 add_bin(out.nutau_yield, E_nu,
                                         w_c * wz * br_ds_tau * wc * f_acc * cc_pref_e * E_nu * tau_supp(E_nu));
@@ -1463,18 +1590,7 @@ NeutrinoSpectrum compute_neutrino_yields(const DetectorSpec& det,
                         double E_tau = g_Ds * (E_tau_s - b_Ds * E_nu_ds_star * ct);
                         double E_nu2 = 0.42 * E_tau;
                         double dth = std::atan2(E_nu_ds_star * st, g_Ds * E_tau_s) + 0.35 / std::max(E_tau / mtau, 1.0);
-                        double f_acc = 0.0;
-                        if (theta_H + dth <= th_min || std::abs(theta_H - dth) >= th_max) f_acc = 0.0;
-                        else if (theta_H + dth <= th_max && std::abs(theta_H - dth) >= th_min) f_acc = 1.0;
-                        else {
-                            double cmax = (th_max * th_max - theta_H * theta_H - dth * dth) /
-                                          std::max(2.0 * theta_H * dth, 1e-18);
-                            double cmin = (th_min * th_min - theta_H * theta_H - dth * dth) /
-                                          std::max(2.0 * theta_H * dth, 1e-18);
-                            double p_hi = (cmax >= 1.0) ? 0.0 : (cmax <= -1.0 ? PI : std::acos(cmax));
-                            double p_lo = (cmin >= 1.0) ? 0.0 : (cmin <= -1.0 ? PI : std::acos(cmin));
-                            f_acc = std::max(0.0, (p_lo - p_hi) / PI);
-                        }
+                        double f_acc = det_acceptance(det, theta_H, dth);
                         if (f_acc > 0.0) {
                             add_bin(out.nutau_yield, E_nu2,
                                     w_c * wz * br_ds_tau * wc * f_acc * cc_pref_e * E_nu2 * tau_supp(E_nu2));
@@ -1746,30 +1862,52 @@ int main(int argc, char** argv) {
     }
 
     // -----------------------------------------------------------------
-    // 1. rcBK / rcBFKL convergence study & exact GBW Hankel check
+    // 1. rcBK convergence study: (a) true common factor-of-2 refinement
+    //    triplet (Nr-1, Nth, dY) = (60,12,0.10), (120,24,0.05), (240,48,0.025)
+    //    plus RK2 cross-check; (b) separate OFAT sweeps varying Nr, Nth, dY
+    //    one factor at a time around (Nr=161, Nth=28, dY=0.05).
     // -----------------------------------------------------------------
     std::vector<BKResult> conv_runs;
     {
         BKConfig c;
-        c.name = "conv_coarse_100_20_0p10";
-        c.Nr = 100; c.Nth = 20; c.dY = 0.10; c.Y_max = 14.0;
+        c.name = "ref2_coarse_60_12_0p10";
+        c.Nr = 61; c.Nth = 12; c.dY = 0.10; c.Y_max = 12.0;
         conv_runs.push_back(solve_rcbk(c, save_Ys));
         std::cerr << "  done " << c.name << "\n";
 
-        c.name = "conv_med_150_28_0p05";
-        c.Nr = 150; c.Nth = 28; c.dY = 0.05;
+        c.name = "ref2_med_120_24_0p05";
+        c.Nr = 121; c.Nth = 24; c.dY = 0.05;
         conv_runs.push_back(solve_rcbk(c, save_Ys));
         std::cerr << "  done " << c.name << "\n";
 
-        c.name = "conv_fine_200_36_0p025";
-        c.Nr = 200; c.Nth = 36; c.dY = 0.025;
+        c.name = "ref2_fine_240_48_0p025";
+        c.Nr = 241; c.Nth = 48; c.dY = 0.025;
         conv_runs.push_back(solve_rcbk(c, save_Ys));
         std::cerr << "  done " << c.name << "\n";
 
-        c.name = "conv_rk2_150_28_0p05";
-        c.Nr = 150; c.Nth = 28; c.dY = 0.05; c.use_rk2 = true;
+        c.name = "ref2_rk2_120_24_0p05";
+        c.Nr = 121; c.Nth = 24; c.dY = 0.05; c.use_rk2 = true;
         conv_runs.push_back(solve_rcbk(c, save_Ys));
         std::cerr << "  done " << c.name << "\n";
+    }
+    std::vector<BKResult> ofat_runs;
+    {
+        struct OfatSpec { const char* name; int nr, nth; double dy; };
+        std::vector<OfatSpec> specs = {
+            {"ofat_base_160_28_0p05", 161, 28, 0.05},
+            {"ofat_Nr_100_28_0p05",   101, 28, 0.05},
+            {"ofat_Nr_220_28_0p05",   221, 28, 0.05},
+            {"ofat_Nth_160_16_0p05",  161, 16, 0.05},
+            {"ofat_Nth_160_48_0p05",  161, 48, 0.05},
+            {"ofat_dY_160_28_0p10",   161, 28, 0.10},
+            {"ofat_dY_160_28_0p025",  161, 28, 0.025},
+        };
+        for (const auto& s : specs) {
+            BKConfig c;
+            c.name = s.name; c.Nr = s.nr; c.Nth = s.nth; c.dY = s.dy; c.Y_max = 12.0;
+            ofat_runs.push_back(solve_rcbk(c, save_Ys));
+            std::cerr << "  done " << s.name << "\n";
+        }
     }
 
     // Analytical vs numerical Hankel transform check on exact GBW dipole
@@ -1903,6 +2041,12 @@ int main(int argc, char** argv) {
             write_bk_summary(os, conv_runs[i], i + 1 < conv_runs.size());
         }
         os << "  },\n";
+        os << "  \"ofat_convergence_runs\": {\n";
+        for (size_t i = 0; i < ofat_runs.size(); ++i) {
+            write_bk_summary(os, ofat_runs[i], i + 1 < ofat_runs.size());
+        }
+        os << "  },\n";
+        os << "  \"convergence_note\": \"Previous v2/Rev-1 p_obs=2.060 and GCI_fine=0.076% are withdrawn because (Nr,Nth,dY)=(100,20,0.10)/(150,28,0.05)/(200,36,0.025) did not share a common refinement ratio r=2. Replaced by true r=2.0 triplet (Nr-1,Nth,dY)=(60,12,0.10)/(120,24,0.05)/(240,48,0.025) plus separate OFAT sweeps in Nr, Nth, and dY.\",\n";
         os << "  \"physics_runs\": {\n";
         for (size_t i = 0; i < phys_runs.size(); ++i) {
             write_bk_summary(os, phys_runs[i], i + 1 < phys_runs.size());
@@ -2116,18 +2260,33 @@ int main(int argc, char** argv) {
     std::vector<std::pair<double, double>> scales7 = {
         {0.5, 0.5}, {0.5, 1.0}, {1.0, 0.5}, {1.0, 1.0}, {1.0, 2.0}, {2.0, 1.0}, {2.0, 2.0}};
 
-    // Detector definitions (matching published FASERnu 2507.23552, FASER 2412.03186,
-    // Buonocore 2309.12793, Bhattacharya 2306.01578!)
-    //   FASERnu 200 fb^-1: 25 x 25 x 100 cm^3 W (19.25 g/cm^3 => 1.16e27 nucleons/cm^2), eta > 8.76
-    //   FASERnu 9.5 fb^-1 (324.1 kg, 2507.23552): scale by 324.1/1100 and 9.5/200
-    //   FASER elec 176.8 fb^-1 (2604.16244): rho_A = 1.022e27 cm^-2, r < 10 cm at 480 m (eta > 9.17)
-    //   SND@LHC 250 fb^-1: ~830 kg W, 7.2 < eta < 8.7
-    //   FLArE/FPF 3 ab^-1 (14 TeV): 1m x 1m x 7m LAr (1.396 g/cm^3 => 5.88e26 nucleons/cm^2), eta > 7.82
-    DetectorSpec det_fasernu_200 = {"FASERnu_200ifb", 13600.0, 200.0, 1.16e27, 8.76, 15.0};
-    DetectorSpec det_fasernu_9p5 = {"FASERnu_9p5ifb_324kg", 13600.0, 9.5, 1.02e27, 8.76, 15.0};
-    DetectorSpec det_faser_e177  = {"FASER_elec_176p8ifb", 13600.0, 176.8, 1.022e27, 9.17, 15.0};
-    DetectorSpec det_snd_250     = {"SNDLHC_250ifb", 13600.0, 250.0, 7.0e26, 7.20, 8.70};
-    DetectorSpec det_flare_3ab   = {"FLArE_FPF_3iab_14TeV", 14000.0, 3000.0, 5.88e26, 7.82, 15.0};
+    // Detector definitions using actual published target masses AND transverse footprints
+    // (rho_A = mass_kg / (area_cm2 * M_U_KG), so integral over detector footprint reproduces mass_kg identically!):
+    //   FASERnu 200 fb^-1 (2412.03186, 2403.12520): 25 x 30 cm^2 W centered on LOS at L=480 m, M = 1100 kg (1.1 t)
+    //   FASERnu 9.5 fb^-1 (2507.23552): analyzed mass M = 324.1 kg over eta >= 8.76 disk (r <= 15.060 cm) at L=480 m
+    //   FASER elec 176.8 fb^-1 (2604.16244, 2412.03186): 10 cm-radius cylinder at L=480 m (eta >= 9.169), same W rho_A (460.8 kg)
+    //   SND@LHC 250 fb^-1 (2210.02784, 2305.09383): 38.4 x 38.4 cm^2 (2x2 ECC bricks) off-axis quadrant square at L=480 m,
+    //     inner corner at r(eta=8.4)=21.62 cm -> x,y in [15.3, 53.7] cm (bulk in 7.2 < eta < 8.4), M = 830 kg
+    //   FLArE/FPF 3 ab^-1 (2306.01578, 2309.12793): 100 x 100 cm^2 x 7 m LAr (1.396 g/cm^3 => 9772 kg) centered at L=620 m
+    double r_eta876 = 480.0 * std::tan(2.0 * std::atan(std::exp(-8.76)));
+    DetectorSpec det_fasernu_200 = make_rect_det(
+        "FASERnu_200ifb", "centered 25x30 cm^2 W rectangle at L=480 m, 1100 kg",
+        13600.0, 200.0, 480.0, 1, 0.0, 0.125, 0.0, 0.150, 1100.0);
+    DetectorSpec det_fasernu_9p5 = make_disk_det(
+        "FASERnu_9p5ifb_324kg", "centered disk eta>=8.76 (r<=15.06 cm) at L=480 m, 324.1 kg",
+        13600.0, 9.5, 480.0, r_eta876, 324.1);
+    double fasere_mass_kg = det_fasernu_200.rho_A_cm2 * (PI * 0.10 * 0.10 * 1e4) * M_U_KG;
+    DetectorSpec det_faser_e177 = make_disk_det(
+        "FASER_elec_176p8ifb", "centered disk r<=10 cm (eta>=9.17) at L=480 m, FASERnu W column (460.8 kg)",
+        13600.0, 176.8, 480.0, 0.10, fasere_mass_kg);
+    DetectorSpec det_snd_250 = make_rect_det(
+        "SNDLHC_250ifb", "off-axis quadrant square 38.4x38.4 cm^2 (x,y in [15.3,53.7] cm) at L=480 m, 830 kg",
+        13600.0, 250.0, 480.0, 2, 0.153, 0.537, 0.153, 0.537, 830.0);
+    DetectorSpec det_flare_3ab = make_rect_det(
+        "FLArE_FPF_3iab_14TeV", "centered 100x100 cm^2 x 7 m LAr at L=620 m, 9772 kg",
+        14000.0, 3000.0, 620.0, 1, 0.0, 0.50, 0.0, 0.50, 9772.0);
+    std::vector<DetectorSpec> all_dets = {
+        det_fasernu_200, det_fasernu_9p5, det_faser_e177, det_snd_250, det_flare_3ab};
 
     // Also compute 14 TeV grids for FLArE/FPF and 100 TeV rapidity slice for FCC-hh
     std::cerr << "  computing 14 TeV and 100 TeV grids...\n";
@@ -2285,7 +2444,26 @@ int main(int argc, char** argv) {
         std::ofstream os(out_dir + "/charm_and_neutrino.json");
         os << "{\n";
         os << "  \"K_NLO_FO\": " << K_NLO_FO << ",\n";
-        os << "  \"prescription_note\": \"Legacy JSON keys matched_* denote a heuristic additive subtraction model prescription max(0, K_NLO_FO * LO + hyb(F_dip) - LO_dip(xg_dip)), NOT a differential O(alpha_s^3) NLO matching. Known mismatches: constant K_NLO=2.5, k_lo=0.15 vs kT_grid[0]=0.08, k_hi=25.0 vs muF, positive-only F_dip clamping, and pointwise clipping. grids_100TeV_FCC_mb_GeV contains separate spectra only.\",\n";
+        os << "  \"detector_specs\": {\n";
+        for (size_t i = 0; i < all_dets.size(); ++i) {
+            const auto& d = all_dets[i];
+            double a_int = det_area_integral_cm2(d);
+            double m_eff = d.rho_A_cm2 * a_int * M_U_KG;
+            os << std::setprecision(8) << std::defaultfloat;
+            os << "    \"" << d.name << "\": {\n";
+            os << "      \"footprint_desc\": \"" << d.footprint_desc << "\",\n";
+            os << "      \"sqrt_s_GeV\": " << d.sqrt_s << ", \"lumi_ifb\": " << d.lumi_ifb
+               << ", \"distance_m\": " << d.distance_m << ", \"shape\": " << d.shape << ",\n";
+            os << "      \"r_max_m\": " << d.r_max_m << ", \"x0_m\": " << d.x0_m << ", \"x1_m\": " << d.x1_m
+               << ", \"y0_m\": " << d.y0_m << ", \"y1_m\": " << d.y1_m << ",\n";
+            os << "      \"mass_kg\": " << d.mass_kg << ", \"area_cm2\": " << d.area_cm2
+               << ", \"area_integral_cm2\": " << a_int << ", \"effective_mass_kg\": " << m_eff
+               << ", \"rho_A_cm2\": " << std::scientific << d.rho_A_cm2 << std::defaultfloat
+               << ", \"eta_min\": " << d.eta_min << ", \"eta_max\": " << d.eta_max << "\n";
+            os << "    }" << (i + 1 < all_dets.size() ? ",\n" : "\n");
+        }
+        os << "  },\n";
+        os << "  \"prescription_note\": \"Legacy JSON keys matched_* denote a heuristic additive subtraction model prescription max(0, K_NLO_FO * LO + hyb(F_dip) - LO_dip(xg_dip)), NOT a differential O(alpha_s^3) NLO matching. Known mismatches: constant K_NLO=2.5, k_lo=0.15 vs kT_grid[0]=0.08, k_hi=25.0 vs muF, positive-only F_dip clamping, and pointwise clipping. grids_100TeV_FCC_mb_GeV contains separate spectra only. Rev-2 normalizes every detector yield to its actual published target mass and transverse footprint.\",\n";
         os << "  \"clip_counts\": {\"13p6TeV_sat\": " << nclip_sat_13p6 << ", \"13p6TeV_lin\": " << nclip_lin_13p6
            << ", \"14TeV_sat\": " << nclip_sat_14 << ", \"14TeV_lin\": " << nclip_lin_14 << "},\n";
         os << "  \"y_spec\": "; write_vec(os, y_spec, 6); os << ",\n";

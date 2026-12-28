@@ -12,9 +12,9 @@ This submission provides a reproducible, quantitatively controlled **partial res
 
 1. Exact far-forward charm kinematics at $\sqrt{s} = 13.6$, $14$, and $100\text{ TeV}$ across LHCb, SND@LHC, FASER$\nu$, FASER electronic, and FLArE/FPF acceptances.
 2. Certified analytic small-$x$ asymptotics (`SymPy` + 80-dps `python-flint` Arb / `mpmath`) for the LO BFKL saddle, Airy traveling-wave subleading coefficient of Munier–Peschanski (`hep-ph/0310357`, Eq. (38), PDF p. 7), exact Combridge LO $gg/q\bar{q}\to c\bar{c}$, exact partial on-shell reduction of Silvetti–Bonvini (`arXiv:2211.10142`), and the Ball–Ellis (`hep-ph/0101199`) collinear-resummation triple-pole diagnostic in $h(\gamma_1, \gamma_2)$.
-3. A zero-dependency C++17 running-coupling Balitsky–Kovchegov (`rcBK`) and linear `rcBFKL` solver with smooth sub-cell half-plane clipping, monotone 2nd-order Richardson / GCI grid convergence ($p_{\mathrm{obs}} = 2.060$, $\mathrm{GCI}_{\mathrm{fine}} = 0.0758\%$), RK2-vs-RK4 verification ($2.894 \times 10^{-5}$ at $Y = 11.51$; $3.639 \times 10^{-5}$ max over all saved $Y$), a 6th-order Hankel dipole-to-UGD transform benchmarked against the exact Gaussian GBW formula ($1.15 \times 10^{-5}$ max relative error for $k_T \le 3\text{ GeV}$), and 15 proton and nuclear ($^{14}\text{N}$, $^{184}\text{W}$, $^{208}\text{Pb}$) runs using AAMQS (`arXiv:1012.4408`) Tables 1 and 2 parameters. With $\sigma_{0,\mathrm{eff}} = \sigma_{0,p}/(c_A A^{1/3})$ and fitted $\gamma = 1.099$, the $Y=0$ dilute ($r\to 0$) per-nucleon dipole ratio tends to $(c_A A^{1/3})^{\gamma-1}$ ($1.1926$ for $^{208}\text{Pb}$, **not** $1.0$), so nuclear $R_{pA}$ ratios and `sat/lin` ratios are restricted strictly to **model diagnostics**.
+3. A zero-dependency C++17 running-coupling Balitsky–Kovchegov (`rcBK`) and linear `rcBFKL` solver with smooth sub-cell half-plane clipping, a **true common factor-of-2 refinement triplet** (`(Nr-1, Nth, dY) = (60,12,0.10) / (120,24,0.05) / (240,48,0.025)`: $p_{\mathrm{obs}} = 2.306$, $\mathrm{GCI}_{\mathrm{fine}} = 0.1674\%$, $\mathrm{GCI}_{\mathrm{med}} = 0.8319\%$, RK2-vs-RK4 max rel. err. $3.036 \times 10^{-5}$), **separate OFAT sweeps** around `(161, 28, 0.05)` (spreads: $0.282\%$ in $N_r$, $1.152\%$ in $N_\theta$, $0.028\%$ in $\Delta Y$), a 6th-order Hankel dipole-to-UGD transform benchmarked against the exact Gaussian GBW formula ($1.15 \times 10^{-5}$ max relative error for $k_T \le 3\text{ GeV}$), and 15 proton and nuclear ($^{14}\text{N}$, $^{184}\text{W}$, $^{208}\text{Pb}$) runs using AAMQS (`arXiv:1012.4408`) Tables 1 and 2 parameters. With $\sigma_{0,\mathrm{eff}} = \sigma_{0,p}/(c_A A^{1/3})$ and fitted $\gamma = 1.099$, the $Y=0$ dilute ($r\to 0$) per-nucleon dipole ratio tends to $(c_A A^{1/3})^{\gamma-1}$ ($1.1926$ for $^{208}\text{Pb}$, **not** $1.0$), so nuclear $R_{pA}$ ratios and `sat/lin` ratios are restricted strictly to **model diagnostics**.
 4. An 18-run LO DGLAP + GLR-MQ + Zhu–Ruan evolution study built from `arXiv:2312.12993` Table VII (Param 2, $Q_0 = 1.3\text{ GeV}$), isolating the literal printed-equation momentum discrepancy in `arXiv:2312.12993` Eqs. (3)–(6) alongside a gluon-moment-zeroed ($m_2(P^{GG\to G}) = 0$, residual singlet $m_2(P^{GG\to q\bar q}) = +17/4608 \neq 0$) test kernel (`zrcorr_*`) and split-interval quadrature diagnostics (`dglap_moment_split_R0p4_Q100`).
-5. Heuristic additive combination $K_{\mathrm{NLO}}\sigma_{\mathrm{LO}} + \sigma_{\mathrm{hyb}} - \sigma_{\mathrm{LO,dip}}$ at $13.6$ and $14\text{ TeV}$ (legacy JSON keys `matched_*`; separate spectra only at $100\text{ TeV}$), full uncertainty decomposition including **7-point scale variation of the complete additive sum**, $m_c$, AAMQS IC/$\alpha_{\mathrm{fr}}$/VFNS, fragmentation hardness, nuclear $A$, $k_{\mathrm{lo}}$/$k_{\mathrm{hi}}$/quadrature/clamping sensitivity diagnostics, and boosted semileptonic charm-decay neutrino spectra for FASER$\nu$ ($200$ and $9.5\text{ fb}^{-1}$), FASER electronic ($176.8\text{ fb}^{-1}$), SND@LHC ($250\text{ fb}^{-1}$), and FLArE/FPF ($3\text{ ab}^{-1}$, $14\text{ TeV}$), cross-checked independently in Python.
+5. Heuristic additive combination $K_{\mathrm{NLO}}\sigma_{\mathrm{LO}} + \sigma_{\mathrm{hyb}} - \sigma_{\mathrm{LO,dip}}$ at $13.6$ and $14\text{ TeV}$ (legacy JSON keys `matched_*`; separate spectra only at $100\text{ TeV}$), full uncertainty decomposition including **7-point scale variation of the complete additive sum**, $m_c$, AAMQS IC/$\alpha_{\mathrm{fr}}$/VFNS, fragmentation hardness, nuclear $A$, $k_{\mathrm{lo}}$/$k_{\mathrm{hi}}$/quadrature/clamping sensitivity diagnostics, and boosted semileptonic charm-decay neutrino spectra projected onto each detector's **actual target mass and transverse footprint** (FASER$\nu$ $200\text{ fb}^{-1}$ $25\times 30\text{ cm}^2$ $1.1\text{ t}$, FASER$\nu$ $9.5\text{ fb}^{-1}$ $\eta\ge 8.76$ $324.1\text{ kg}$, FASER electronic $176.8\text{ fb}^{-1}$ $r\le 10\text{ cm}$ $460.8\text{ kg}$, SND@LHC $250\text{ fb}^{-1}$ off-axis quadrant $38.4\times 38.4\text{ cm}^2$ $830\text{ kg}$, and FLArE/FPF $3\text{ ab}^{-1}$ $1\times 1\times 7\text{ m}^3$ LAr $9.77\text{ t}$ at $L=620\text{ m}$), cross-checked independently in Python across all three footprint shapes.
 6. A split primary-source audit (`checked_by_calculation`: 6 items vs. `manual_reading_only`: 7 items) with zero hardcoded verification booleans.
 
 **Why `partial result`:** This work does not implement a differential $\mathcal{O}(\alpha_s^3)$ NLO+NLL$_x$ matching calculation with resummed NLO heavy-quark coefficient functions, does not establish a cutoff-independent unitarized linear benchmark for physical saturation ratios, does not derive a modified Zhu–Ruan evolution whose combined gluon and quark-singlet momentum moments vanish, does not perform a global PDF refit combining HERA, LHCb, and FASER/FPF data, and does not provide a first-principles theory of forward charm hadronization / beam-remnant color reconnection. Those components remain open.
@@ -85,18 +85,30 @@ The hybrid kernel stays mild ($\sim 3.8\times$) at the saturation front, whereas
 
 We solve the Balitsky–Kovchegov equation (`arXiv:1012.4408`, Eq. (2.7), PDF p. 6) with the Balitsky running-coupling kernel (Eq. (2.8), PDF p. 6) and the 1-loop QCD coupling with $n_f = 3$ fixed or VFNS $n_f = 3, 4, 5$ matching (Eqs. (2.9)–(2.12), PDF pp. 6–7; continuity errors $< 10^{-81}$ at $m_c = 1.27\text{ GeV}$ and $m_b = 4.20\text{ GeV}$). Dipole symmetry $|\vec r - \vec r_1| \le r_1$ is folded onto the half-plane with smooth sub-cell clipping in `pc1996_solver.cpp`.
 
-### 4.1 Numerical Convergence, Richardson Extrapolation, and GBW Hankel Benchmark
+### 4.1 Numerical Convergence: True $r = 2.0$ Refinement, OFAT Sweeps, and GBW Hankel Benchmark
 
-Evaluated at $Y = 11.512925$ ($x = 10^{-7}$, `AAMQS_MV_e` setup, $N(r_s) = 1 - e^{-1/2}$ definition):
+**Revision-2 withdrawal:** The earlier v2/Rev-1 order estimate $p_{\mathrm{obs}} = 2.060$ and $\mathrm{GCI}_{\mathrm{fine}} = 0.0758\%$ are **withdrawn** because the triplet $(N_r, N_\theta, \Delta Y) = (100, 20, 0.10) / (150, 28, 0.05) / (200, 36, 0.025)$ did not share a common refinement ratio $r = 2$ (radial/angular steps changed by $\approx 1.5, 1.34$ and $1.4, 1.29$, while only $\Delta Y$ halved). Below we report both **(a)** a true uniform $r = 2.0$ refinement triplet across all three axes $(N_r - 1, N_\theta, \Delta Y)$ simultaneously and **(b)** separate one-factor-at-a-time (OFAT) sweeps at $Y = 11.512925$ ($x = 10^{-7}$, `AAMQS_MV_e` setup, $N(r_s) = 1 - e^{-1/2}$):
 
-| Run $(N_r, N_\theta, \Delta Y, \text{integrator})$ | $Q_{s,1}^2$ ($\text{GeV}^2$) | $Q_{s,2}^2$ ($\text{GeV}^2$) | $\lambda_{\mathrm{eff}}$ |
+**(a) Uniform $r = 2.0$ triplet (`convergence_runs`):**
+
+| Run $(N_r\text{ [intervals]}, N_\theta, \Delta Y, \text{integrator})$ | $Q_{s,1}^2$ ($\text{GeV}^2$) | $Q_{s,2}^2$ ($\text{GeV}^2$) | $\lambda_{\mathrm{eff}}$ |
 | --- | ---: | ---: | ---: |
-| `conv_coarse` (100, 20, 0.10, RK4) | 3.261835 | 2.046905 | 0.25605 |
-| `conv_med` (150, 28, 0.05, RK4) | 3.288227 | 2.061598 | 0.25673 |
-| `conv_fine` (200, 36, 0.025, RK4) | 3.294558 | 2.064829 | 0.25697 |
-| `conv_rk2` (150, 28, 0.05, RK2) | 3.288132 | 2.061544 | 0.25673 |
+| `ref2_coarse_60_12_0p10` (61 [60], 12, 0.10, RK4) | 3.192225 | 2.012062 | 0.25380 |
+| `ref2_med_120_24_0p05` (121 [120], 24, 0.05, RK4) | 3.278273 | 2.056074 | 0.25644 |
+| `ref2_fine_240_48_0p025` (241 [240], 48, 0.025, RK4) | 3.295678 | 2.065181 | 0.25708 |
+| `ref2_rk2_120_24_0p05` (121 [120], 24, 0.05, RK2) | 3.278178 | 2.056020 | 0.25644 |
 
-Convergence is strictly monotone with $|Q_c - Q_m| / |Q_m - Q_f| = 0.026392 / 0.006331 = 4.169$, giving observed convergence order **$p_{\mathrm{obs}} = 2.060$**, Richardson-extrapolated value $Q_{s,1,\mathrm{Rich}}^2 = 3.296556\text{ GeV}^2$, **$\mathrm{GCI}_{\mathrm{med}} = 0.3166\%$**, **$\mathrm{GCI}_{\mathrm{fine}} = 0.0758\%$**, and RK2-vs-RK4 relative difference **$2.894 \times 10^{-5}$** at $Y = 11.51$ (**$3.639 \times 10^{-5}$** max over all saved $Y$).
+With exact $r = 2.0$ verified on all three axes (`verify.py` enforces this strictly, tamper test `T30`), convergence is monotone with $|Q_c - Q_m| / |Q_m - Q_f| = 0.086048 / 0.017405 = 4.9439$, yielding **$p_{\mathrm{obs}} = 2.306$**, Richardson-extrapolated $Q_{s,1,\mathrm{Rich}}^2 = 3.300091\text{ GeV}^2$, **$\mathrm{GCI}_{\mathrm{med}} = 0.8319\%$**, **$\mathrm{GCI}_{\mathrm{fine}} = 0.1674\%$**, and RK2-vs-RK4 max relative difference **$3.036 \times 10^{-5}$** over all saved $Y$.
+
+**(b) Separate OFAT sweeps (`ofat_convergence_runs`, baseline `(161, 28, 0.05)` with $Q_{s,1}^2 = 3.286773\text{ GeV}^2$):**
+
+| Axis Varied | Values | $Q_{s,1}^2(10^{-7})$ ($\text{GeV}^2$) | Spread vs. Baseline |
+| --- | --- | --- | ---: |
+| Radial intervals $N_r - 1$ (`Nth=28, dY=0.05`) | 100, 160, 220 | 3.279748, 3.286773, 3.289030 | **0.2824%** |
+| Angular nodes $N_\theta$ (`Nr=161, dY=0.05`) | 16, 28, 48 | 3.257201, 3.286773, 3.295068 | **1.1521%** |
+| Rapidity step $\Delta Y$ (`Nr=161, Nth=28`) | 0.10, 0.05, 0.025 | 3.287388, 3.286773, 3.286467 | **0.0280%** |
+
+Angular quadrature dominates the discretization uncertainty ($1.15\%$ across $N_\theta = 16\text{–}48$, with $N_\theta = 48$ giving $3.2951\text{ GeV}^2$, matching `ref2_fine` within $0.02\%$), whereas radial and rapidity steps contribute $0.28\%$ and $0.028\%$, respectively.
 
 For the dipole-to-UGD transform $\mathcal{F}_{\mathrm{dip}}(x, k_T^2) = \frac{N_c \sigma_0 k_T^2}{8\pi^2 \alpha_s(k_T^2)} \int_{-\infty}^{\infty} du\, J_0(k_T e^u)\, \frac{d^2 N}{du^2}$ (computed via 6th-order central finite differences and adaptive 16-point Gauss–Legendre panels), benchmarking against the exact analytical GBW transform $\mathcal{F}_{\mathrm{GBW}} = \frac{N_c \sigma_0}{4\pi^2 \alpha_s}\frac{k_T^4}{Q_s^2}e^{-k_T^2/Q_s^2}$ on $k_T \in \{0.2, 0.5, 1.0, 2.0, 3.0\}\text{ GeV}$ achieves maximum relative error **$1.151 \times 10^{-5}$**.
 
@@ -164,7 +176,7 @@ We combine the collinear fixed-order charm proxy (LO Combridge $gg + q\bar{q}$ w
 $$\frac{d^2\sigma_{\mathrm{comb}}}{dy\,dp_T} = \max\!\left(0,\; K_{\mathrm{NLO}}\frac{d^2\sigma_{\mathrm{LO}}}{dy\,dp_T} + \frac{d^2\sigma_{\mathrm{hyb}}(\mathcal{F}_{\mathrm{dip}})}{dy\,dp_T} - \frac{d^2\sigma_{\mathrm{LO,dip}}(xg_{\mathrm{dip}})}{dy\,dp_T}\right),$$
 where $xg_{\mathrm{dip}}(x_2, \mu_F) = \int_{0.08\text{ GeV}}^{\mu_F} \frac{dk_T^2}{k_T^2}\,\max(0, \mathcal{F}_{\mathrm{dip}}(x_2, k_T^2))$.
 
-**Explicit withdrawal of exact-overlap and NLO-matching claims (Revision 1):** This formula is strictly a **phenomenological model prescription**, *not* a differential NLO matching through $\mathcal{O}(\alpha_s^3)$. Specifically: (i) the fixed-order term is a constant $K_{\mathrm{NLO}}=2.5$ times LO rather than a differential NLO $gg \to c\bar{c}g$ calculation; (ii) the hybrid integral spans $k_T \in [0.15, 25.0]\text{ GeV}$ (with $\mu_R = m_{3T}$ and off-shell kinematics $Q^2, z_1, z_2, \xi_1$), whereas $xg_{\mathrm{dip}}$ integrates from `kT_grid[0] = 0.08 GeV` up to $\mu_F$ using on-shell LO kinematics $\hat{s}$; (iii) negative values of $\mathcal{F}_{\mathrm{dip}}$ and $\mathcal{M}_{\mathrm{hyb}}^2$ are clamped to zero before integration; and (iv) pointwise `max(0, ...)` clipping is applied before detector integration (saturated clip counts: **`0`** at $13.6\text{ TeV}$ and **`0`** at $14\text{ TeV}$; un-unitarized linear clip counts: **`141`** at $13.6\text{ TeV}$ and **`142`** at $14\text{ TeV}$). In fact, at $(\mu_R, \mu_F) = (1.0, 2.0)\,m_{3T}$ in Section 7.2, `sub_lo_dip` exceeds `hyb_rcbk` ($11.67$ vs. $8.81\,\nu_e$), confirming non-canceling scale and cutoff dependence in the model prescription.
+**Explicit withdrawal of exact-overlap and NLO-matching claims (Revision 1):** This formula is strictly a **phenomenological model prescription**, *not* a differential NLO matching through $\mathcal{O}(\alpha_s^3)$. Specifically: (i) the fixed-order term is a constant $K_{\mathrm{NLO}}=2.5$ times LO rather than a differential NLO $gg \to c\bar{c}g$ calculation; (ii) the hybrid integral spans $k_T \in [0.15, 25.0]\text{ GeV}$ (with $\mu_R = m_{3T}$ and off-shell kinematics $Q^2, z_1, z_2, \xi_1$), whereas $xg_{\mathrm{dip}}$ integrates from `kT_grid[0] = 0.08 GeV` up to $\mu_F$ using on-shell LO kinematics $\hat{s}$; (iii) negative values of $\mathcal{F}_{\mathrm{dip}}$ and $\mathcal{M}_{\mathrm{hyb}}^2$ are clamped to zero before integration; and (iv) pointwise `max(0, ...)` clipping is applied before detector integration (saturated clip counts: **`0`** at $13.6\text{ TeV}$ and **`0`** at $14\text{ TeV}$; un-unitarized linear clip counts: **`141`** at $13.6\text{ TeV}$ and **`142`** at $14\text{ TeV}$). In fact, at $(\mu_R, \mu_F) = (1.0, 2.0)\,m_{3T}$ in Section 7.2, `sub_lo_dip` exceeds `hyb_rcbk` ($9.34$ vs. $7.05\,\nu_e$ for FASER$\nu$ $1.1\text{ t}$), confirming non-canceling scale and cutoff dependence in the model prescription.
 
 ### 6.1 Integrated Single-Charm Cross Sections at $\sqrt{s} = 13.6\text{ TeV}$ (mb)
 
@@ -213,68 +225,80 @@ which evaluates to **`1.192604`** for $^{208}\text{Pb}$ ($c_A=1$; verified numer
 
 ## 7. Forward Neutrino Yields, Uncertainty Decomposition, and Data Comparison
 
-Charm quarks are fragmented collinearly (Peterson $\epsilon = 0.035$ baseline, $\epsilon = 0.015$, moderate Lund-like proxy $z = 0.90$, delta $z = 1.00$, and beam-remnant drag proxy $z = 1.08$ with fixed $p_{T,H} = p_{T,c}$), decayed using PDG 2024 charm fractions and branching ratios ($D^0$: $0.606 \times 0.0649$, $D^+$: $0.244 \times 0.1607$, $D_s^+$: $0.081 \times 0.0650$ for $\nu_e$ and $0.081 \times 0.0535$ for $D_s^+ \to \tau^+\nu_\tau$, $\Lambda_c^+$: $0.061 \times 0.0395$), folded with exact boosted solid-angle cone overlap into $[\eta_{\min}, \eta_{\max}]$, and multiplied by the isoscalar CC DIS cross section $\bar\sigma_{\mathrm{CC}} = 0.505 \times 10^{-38} E_\nu\text{ cm}^2$ (plus threshold suppression for $\nu_\tau$) over $E_\nu \in [100, 6800]\text{ GeV}$. The C++ integrator is cross-checked directly against an independent Python Gauss–Legendre implementation in `verify.py` (agreeing to $< 10^{-5}$ relative error across $z = 0.90, 1.00, 1.08$).
+Charm quarks are fragmented collinearly (Peterson $\epsilon = 0.035$ baseline, $\epsilon = 0.015$, moderate Lund-like proxy $z = 0.90$, delta $z = 1.00$, and beam-remnant drag proxy $z = 1.08$ with fixed $p_{T,H} = p_{T,c}$), decayed using PDG 2024 charm fractions and branching ratios ($D^0$: $0.606 \times 0.0649$, $D^+$: $0.244 \times 0.1607$, $D_s^+$: $0.081 \times 0.0650$ for $\nu_e$ and $0.081 \times 0.0535$ for $D_s^+ \to \tau^+\nu_\tau$, $\Lambda_c^+$: $0.061 \times 0.0395$), projected onto each detector's **actual transverse footprint at distance $L$** via the exact 1D azimuthal-overlap integral $f_{\mathrm{acc}}(\theta_H, \Delta\theta) = \frac{1}{\pi}\int_0^\pi g_D\!\bigl(\sqrt{r_H^2 + \Delta r^2 + 2r_H\Delta r\cos\alpha}\bigr)\,d\alpha$ (with rectangle-edge/corner breakpoints; closed-form `acos` for disks), and multiplied by the isoscalar CC DIS cross section $\bar\sigma_{\mathrm{CC}} = 0.505 \times 10^{-38} E_\nu\text{ cm}^2$ (plus threshold suppression for $\nu_\tau$) over $E_\nu \in [100, 6800]\text{ GeV}$.
+
+**Revision-2 detector mass & footprint normalization (`detector_specs` in `data/charm_and_neutrino.json`):** Every detector now enforces $\rho_A = M_{\mathrm{det}} / (A_{\mathrm{det}}\,m_u)$ ($m_u = 1.6605390666\times 10^{-27}\text{ kg}$) and $\int_0^\infty 2\pi r\,g_D(r)\,dr = A_{\mathrm{det}}$, so the integrated effective target mass equals the published detector mass to $<10^{-4}$ relative accuracy (previously, applying $\rho_A$ over full $2\pi$ rings overestimated SND@LHC as $17.8\text{ t}$ vs. $830\text{ kg}$, omitted the $324.1\text{ kg}$ analyzed mass for FASER$\nu$ $9.5\text{ fb}^{-1}$, gave $1.37\text{ t}$ vs. $1.1\text{ t}$ for FASER$\nu$ $200\text{ fb}^{-1}$, and used only the $7.61\text{ t}$ inscribed circle for FLArE). The C++ integrator is cross-checked independently in Python in `verify.py` across all three footprint shapes (`disk`, `centered rectangle`, `off-axis quadrant square`, agreeing to $< 10^{-5}$ relative error):
+
+| Detector (Ref.) | $L$ (m) | Footprint | Area ($\text{cm}^2$) | Mass (kg) | $\rho_A$ ($\text{cm}^{-2}$) | $\eta$ Span |
+| --- | ---: | --- | ---: | ---: | ---: | --- |
+| FASER$\nu$ $200\text{ fb}^{-1}$ (`2412.03186`) | 480 | Centered $25\times 30\text{ cm}^2$ W | 750.00 | **1100.0** | $8.832\times 10^{26}$ | $\ge 8.50$ (corners) |
+| FASER$\nu$ $9.5\text{ fb}^{-1}$ (`2507.23552`) | 480 | Disk $\eta \ge 8.76$ ($r\le 15.06\text{ cm}$) | 712.61 | **324.1** | $2.739\times 10^{26}$ | $\ge 8.76$ |
+| FASER elec. $176.8\text{ fb}^{-1}$ (`2604.16244`) | 480 | Disk $r \le 10.0\text{ cm}$ (FASER$\nu$ W) | 314.16 | **460.8** | $8.832\times 10^{26}$ | $\ge 9.17$ |
+| SND@LHC $250\text{ fb}^{-1}$ (`2210.02784`) | 480 | Quadrant $38.4\times 38.4\text{ cm}^2$ ($x,y\in[15.3,53.7]\text{ cm}$) | 1474.56 | **830.0** | $3.390\times 10^{26}$ | $7.14\text{–}8.40$ |
+| FLArE/FPF $3\text{ ab}^{-1}$ (`2306.01578`) | 620 | Centered $100\times 100\text{ cm}^2\times 7\text{ m}$ LAr | 10000.0 | **9772.0** | $5.885\times 10^{26}$ | $\ge 7.47$ (corners) |
+
+*(For SND@LHC, the $2\times 2$ ECC brick wall of $19.2\times 19.2\text{ cm}^2$ bricks is placed symmetrically along the $45^\circ$ diagonal in the first quadrant starting at $r(\eta=8.4)=21.6\text{ cm}$; slight TI18 crossing-angle offsets shift the acceptance only mildly compared with the $21.7\times$ correction from removing the $17.8\text{ t}$ full-$2\pi$ ring.)*
 
 ### 7.1 Detector Yields (CC Interactions, $E_\nu \in [100, 6800]\text{ GeV}$)
 
 | Detector / Model | $\nu_e + \bar{\nu}_e$ | $\nu_\tau + \bar{\nu}_\tau$ |
 | --- | ---: | ---: |
-| FASER$\nu$ ($200\text{ fb}^{-1}$, $\eta > 8.76$): `fo_peterson` | 24.10 | 1.31 |
-| FASER$\nu$ ($200\text{ fb}^{-1}$): `hyb_sat_peterson` (`MV_heavy_e`) | 9.70 | 0.42 |
-| FASER$\nu$ ($200\text{ fb}^{-1}$): `hyb_lin_peterson` (`MV_heavy_e_LIN`) | 313.02 | 14.84 |
-| FASER$\nu$ ($200\text{ fb}^{-1}$): `hyb_sat_z090` / `delta` / `remnant(z=1.08)` | 17.12 / 23.49 / 29.39 | 0.77 / 1.12 / 1.46 |
-| FASER$\nu$ ($200\text{ fb}^{-1}$): **`matched_sat_pet`** | **29.71** | **1.54** |
-| FASER$\nu$ ($200\text{ fb}^{-1}$): `matched_sat_delta` | 70.41 | 4.00 |
-| FASER$\nu$ ($200\text{ fb}^{-1}$): `mve_sat_pet` / `mve_lin_pet` | 16.20 / 2675.25 | 0.69 / 129.30 |
-| FASER$\nu$ ($9.5\text{ fb}^{-1}$, $324.1\text{ kg}$): `matched_sat_pet` / `fo_pet` | **1.24** / 1.01 | 0.064 / 0.055 |
-| FASER electronic ($176.8\text{ fb}^{-1}$, $\eta > 9.17$): `matched_sat_pet` | **10.35** | 0.55 |
-| SND@LHC ($250\text{ fb}^{-1}$, $7.2 < \eta < 8.7$): `matched_sat_pet` / `fo_pet` | 319.20 / 245.94 | 13.81 / 10.85 |
-| FLArE/FPF ($3\text{ ab}^{-1}$, $14\text{ TeV}$, $\eta > 7.82$): `matched_sat_pet` / `fo_pet` | 1396.55 / 1108.11 | 69.21 / 56.76 |
+| FASER$\nu$ ($200\text{ fb}^{-1}$, $1.1\text{ t}$, $25\times 30\text{ cm}^2$): `fo_peterson` | 19.23 | 1.04 |
+| FASER$\nu$ ($200\text{ fb}^{-1}$): `hyb_sat_peterson` (`MV_heavy_e`) | 7.77 | 0.33 |
+| FASER$\nu$ ($200\text{ fb}^{-1}$): `hyb_lin_peterson` (`MV_heavy_e_LIN`, diag.) | 250.26 | 11.86 |
+| FASER$\nu$ ($200\text{ fb}^{-1}$): `hyb_sat_z090` / `delta` / `remnant(z=1.08)` | 13.60 / 18.66 / 23.48 | 0.61 / 0.89 / 1.17 |
+| FASER$\nu$ ($200\text{ fb}^{-1}$): **`matched_sat_pet`** | **23.72** | **1.23** |
+| FASER$\nu$ ($200\text{ fb}^{-1}$): `matched_sat_delta` | 55.93 | 3.18 |
+| FASER$\nu$ ($200\text{ fb}^{-1}$): `mve_sat_pet` / `mve_lin_pet` (diag.) | 12.97 / 2138.26 | 0.56 / 103.32 |
+| FASER$\nu$ ($9.5\text{ fb}^{-1}$, $324.1\text{ kg}$, $\eta\ge 8.76$): `matched_sat_pet` / `fo_pet` | **0.333** / 0.270 | 0.017 / 0.015 |
+| FASER electronic ($176.8\text{ fb}^{-1}$, $460.8\text{ kg}$, $r\le 10\text{ cm}$): `matched_sat_pet` | **8.95** | 0.47 |
+| SND@LHC ($250\text{ fb}^{-1}$, $830\text{ kg}$, quadrant): `matched_sat_pet` / `fo_pet` | **14.69** / 11.29 | 0.63 / 0.49 |
+| FLArE/FPF ($3\text{ ab}^{-1}$, $9.77\text{ t}$, $1\times 1\times 7\text{ m}^3$, $14\text{ TeV}$): `matched_sat_pet` / `fo_pet` | **1719.53** / 1356.94 | 83.44 / 67.89 |
 
-### 7.2 Uncertainty Decomposition and Model Diagnostics (FASER$\nu$ $200\text{ fb}^{-1}$, $\nu_e$ Yield)
+### 7.2 Uncertainty Decomposition and Model Diagnostics (FASER$\nu$ $200\text{ fb}^{-1}$, $1.1\text{ t}$ $25\times 30\text{ cm}^2$, $\nu_e$ Yield)
 
 | Source | Fixed-Order Proxy (`fo_pet`) | Hybrid `rcBK` (`MV_heavy_e`) | Additive Comb. (`matched_sat_pet`) | Spread Ratio |
 | --- | --- | --- | --- | ---: |
-| 7-point scale $(\mu_R, \mu_F) \in \{0.5, 1, 2\}$ | $[15.25, 64.33]$ (central $24.10$) | $[5.58, 18.77]$ (central $9.70$) | $[18.79, 61.47]$ (central $29.71$, `n_clip=0`) | 4.22× (FO) / 3.36× (hyb) / 3.27× (comb) |
-| Charm mass $m_c \in [1.27, 1.70]\text{ GeV}$ | $[13.27, 52.01]$ | $[4.97, 23.06]$ | — | 3.92× (FO) / 4.64× (hyb) |
-| AAMQS proton IC (6 HERA fits) | — | $[9.70, 16.42]$ | — | 1.69× |
-| Fragmentation ($\epsilon = 0.035$ to $z = 1.08$) | $[24.10, 56.83]$ (to $z=1$) | $[9.70, 29.39]$ | — | 3.03× (hyb) |
-| Nuclear target (`Pb208`, `W184`, `W184 c=0.5`, `N14`, diag.) | — | `3.65, 3.74, 5.61, 6.15` | — | up to 2.66× (diag.) |
-| `sat / lin` (**model diagnostic only**) | — | `9.70 / 313.02` (`heavy_e`), `16.20 / 2675.25` (`MV_e`) | — | **32.3× / 165.1×** (IR/quad-sensitive!) |
+| 7-point scale $(\mu_R, \mu_F) \in \{0.5, 1, 2\}$ | $[12.17, 51.39]$ (central $19.23$) | $[4.46, 15.02]$ (central $7.77$) | $[15.01, 49.10]$ (central $23.72$, `n_clip=0`) | 4.22× (FO) / 3.37× (hyb) / 3.27× (comb) |
+| Charm mass $m_c \in [1.27, 1.70]\text{ GeV}$ | $[10.61, 41.34]$ | $[3.98, 18.44]$ | — | 3.90× (FO) / 4.64× (hyb) |
+| AAMQS proton IC (6 HERA fits) | — | $[7.77, 13.14]$ | — | 1.69× |
+| Fragmentation ($\epsilon = 0.035$ to $z = 1.08$) | $[19.23, 45.15]$ (to $z=1$) | $[7.77, 23.48]$ | — | 3.02× (hyb) |
+| Nuclear target (`Pb208`, `W184`, `W184 c=0.5`, `N14`, diag.) | — | `2.92, 3.00, 4.49, 4.92` | — | up to 2.66× (diag.) |
+| `sat / lin` (**model diagnostic only**) | — | `7.77 / 250.26` (`heavy_e`), `12.97 / 2138.26` (`MV_e`) | — | **32.2× / 164.9×** (IR/quad-sensitive!) |
 
 **Complete-sum 7-point scale breakdown** (`data/charm_and_neutrino.json`, `n_clip = 0` at every scale point so clipped and unclipped sums coincide):
 
 | $(\mu_R, \mu_F)/m_{3T}$ | `fo_pet` | `hyb_sat` | `sub_lo_dip` | Complete Sum `comb` | `n_clip` |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| (0.5, 0.5) | 29.05 | 18.77 | 1.77 | 46.04 | 0 |
-| (0.5, 1.0) | 45.20 | 18.16 | 7.65 | 55.71 | 0 |
-| (1.0, 0.5) | 15.34 | 10.03 | 0.96 | 24.41 | 0 |
-| (1.0, 1.0) | 24.10 | 9.70 | 4.10 | 29.71 | 0 |
-| (1.0, 2.0) | 64.33 | 8.81 | 11.67 | 61.47 | 0 |
-| (2.0, 1.0) | 15.25 | 6.14 | 2.60 | 18.79 | 0 |
-| (2.0, 2.0) | 40.64 | 5.58 | 7.38 | 38.84 | 0 |
+| (0.5, 0.5) | 23.11 | 15.02 | 1.42 | 36.71 | 0 |
+| (0.5, 1.0) | 36.06 | 14.53 | 6.13 | 44.47 | 0 |
+| (1.0, 0.5) | 12.21 | 8.03 | 0.77 | 19.47 | 0 |
+| (1.0, 1.0) | 19.23 | 7.77 | 3.28 | 23.72 | 0 |
+| (1.0, 2.0) | 51.39 | 7.05 | 9.34 | 49.10 | 0 |
+| (2.0, 1.0) | 12.17 | 4.92 | 2.08 | 15.01 | 0 |
+| (2.0, 2.0) | 32.47 | 4.46 | 5.90 | 31.03 | 0 |
 
-**IR cutoff, upper cutoff, quadrature, and clamping sensitivity (`klo_quad_sensitivity_FASERnu200`):** Saturated `hyb_rcbk_heavy_e` is stable to $<0.4\%$ across $k_{\mathrm{lo}} \in [0.08, 0.25]\text{ GeV}$ and $k_{\mathrm{hi}} \in [25, 50]\text{ GeV}$, whereas un-unitarized linear `hyb_rcbfkl_heavy_e` swings by over $7.5\times$ (`66.46` to `502.28`), confirming that all `sat / lin` ratios are **model diagnostics** rather than stable physical baselines:
+**IR cutoff, upper cutoff, quadrature, and clamping sensitivity (`klo_quad_sensitivity_FASERnu200`):** Saturated `hyb_rcbk_heavy_e` is stable to $<0.4\%$ across $k_{\mathrm{lo}} \in [0.08, 0.25]\text{ GeV}$ and $k_{\mathrm{hi}} \in [25, 50]\text{ GeV}$, whereas un-unitarized linear `hyb_rcbfkl_heavy_e` swings by over $7.5\times$ (`53.16` to `401.52`), confirming that all `sat / lin` ratios are **model diagnostics** rather than stable physical baselines:
 
 | Config (`k_lo`, `k_hi`, `nk×nth×ny`, clamp $\mathcal{F}_{\mathrm{dip}}$) | `sat_nue` | `lin_nue` | `lin / sat` (diag.) |
 | --- | ---: | ---: | ---: |
-| `0.15, 25, 20×12×24, clamp` (default grid) | 9.7022 | 313.02 | 32.26 |
-| `0.15, 25, 64×20×32, clamp` | 9.7000 | 306.91 | 31.64 |
-| `0.15, 25, 96×20×32, clamp` | 9.6981 | 298.62 | 30.79 |
-| `0.08, 25, 64×20×32, clamp` | 9.7012 | 440.58 | 45.41 |
-| `0.08, 25, 96×20×32, clamp` | 9.7008 | 461.54 | 47.58 |
-| `0.08, 50, 48×18×32, clamp` | 9.7319 | 502.28 | 51.61 |
-| `0.25, 25, 48×18×32, clamp` | 9.6861 | 232.41 | 23.99 |
-| `0.50, 25, 48×18×32, clamp` | 9.5264 | 159.15 | 16.71 |
-| `0.15, 25, 48×18×32, noclamp` | 9.6953 | 66.46 | 6.85 |
-| `0.08, 25, 48×18×32, noclamp` | 9.7045 | 229.48 | 23.65 |
+| `0.15, 25, 20×12×24, clamp` (default grid) | 7.7652 | 250.26 | 32.23 |
+| `0.15, 25, 64×20×32, clamp` | 7.7635 | 245.37 | 31.61 |
+| `0.15, 25, 96×20×32, clamp` | 7.7619 | 238.74 | 30.76 |
+| `0.08, 25, 64×20×32, clamp` | 7.7644 | 352.19 | 45.36 |
+| `0.08, 25, 96×20×32, clamp` | 7.7641 | 368.95 | 47.52 |
+| `0.08, 50, 48×18×32, clamp` | 7.7890 | 401.52 | 51.55 |
+| `0.25, 25, 48×18×32, clamp` | 7.7524 | 185.83 | 23.97 |
+| `0.50, 25, 48×18×32, clamp` | 7.6246 | 127.27 | 16.69 |
+| `0.15, 25, 48×18×32, noclamp` | 7.7597 | 53.16 | 6.85 |
+| `0.08, 25, 48×18×32, noclamp` | 7.7670 | 183.45 | 23.62 |
 
-*(At refined quadrature `nk=96`, moving `k_lo` from `0.15` to `0.08 GeV` shifts `lin_nue` from `298.62` to `461.54`, consistent with the reviewer's `299 -> 454` check, while `sat_nue` shifts by only `+0.028%`.)*
+*(At refined quadrature `nk=96`, moving `k_lo` from `0.15` to `0.08 GeV` shifts `lin_nue` from `238.74` to `368.95` [`+54.5%`], while `sat_nue` shifts by only `+0.028%`.)*
 
 ### 7.3 Honest Comparison to LHCb and FASER Measurements / Published Predictions
 
-- **Normalization gap relative to LHCb & `arXiv:2309.12793`:** Our `matched_sat_heavy_e` single-charm cross section in $y \in [2.0, 4.5]$ ($0.637\text{ mb}$) sits below the LHCb 13 TeV $D^0$ measurement ($\sim 1.7\text{ mb}$ single-$c$ equivalent) by a factor of $\sim 2.7$ because we use the un-tuned LO `arXiv:2312.12993` Table VII Param 2 PDF ($xg(10^{-4}, 3\text{ GeV}) = 10.9$) rather than NNPDF3.1sx+LHCb, and because holding $p_{T,H} = p_{T,c}$ in Peterson fragmentation softens $\eta_H$ relative to Lund string / color-reconnection hadronization. Correspondingly, our `FASERnu200_matched_sat_pet` yields $29.7\,\nu_e$ (and `matched_sat_delta`: $70.4\,\nu_e$), compared to `arXiv:2309.12793`'s $439^{+757}_{-201}\,\nu_e$ ($426^{+733}_{-194}\,\nu_\mu$, $25^{+40}_{-11}\,\nu_\tau$ at $200\text{ fb}^{-1}$) and `arXiv:2306.01578`'s $\sim 4000\,\nu_e$ ($150\text{ fb}^{-1}$ with Pythia 8 QCD-inspired color reconnection — note the factor $\sim 9$ spread already exists between those two published papers!).
-- **FASER Run 3 data context (`manual_reading_only`):** `arXiv:2507.23552` ($9.5\text{ fb}^{-1}$, $324.1\text{ kg}$, $\eta \ge 8.76$) observed $5\,\nu_e$ vs. $4.08$ expected ($1.54$ charm; our `FASERnu9p5_matched_sat_pet = 1.24`, without detector efficiency factors); `arXiv:2604.16244` ($176.8\text{ fb}^{-1}$ electronic detector) observed $65 \pm 12\,\nu_e$ vs. $42 \pm 27$ expected ($5.5\sigma$); `arXiv:2412.03186` ($65.6\text{ fb}^{-1}$) measured $338.1 \pm 19.0 \pm 8.8$ $\nu_\mu$ CC (vs. $298.4 \pm 42.6$ expected, mostly light hadrons); `arXiv:2507.06022` reports NN$\nu$flux 20–40% above EPOS+POWHEG. Our results emphasize that **saturation, PDF normalization at high $x_1$, and forward hadronization** dominate the current forward-charm neutrino flux uncertainty budget.
+- **Normalization gap relative to LHCb & `arXiv:2309.12793`:** Our `matched_sat_heavy_e` single-charm cross section in $y \in [2.0, 4.5]$ ($0.637\text{ mb}$) sits below the LHCb 13 TeV $D^0$ measurement ($\sim 1.7\text{ mb}$ single-$c$ equivalent) by a factor of $\sim 2.7$ because we use the un-tuned LO `arXiv:2312.12993` Table VII Param 2 PDF ($xg(10^{-4}, 3\text{ GeV}) = 10.9$) rather than NNPDF3.1sx+LHCb, and because holding $p_{T,H} = p_{T,c}$ in Peterson fragmentation softens $\eta_H$ relative to Lund string / color-reconnection hadronization. Correspondingly, our correctly normalized `FASERnu200_matched_sat_pet` ($1.1\text{ t}$, $25\times 30\text{ cm}^2$) yields $23.72\,\nu_e$ (and `matched_sat_delta`: $55.93\,\nu_e$), well below `arXiv:2309.12793`'s $439^{+757}_{-201}\,\nu_e$ ($426^{+733}_{-194}\,\nu_\mu$, $25^{+40}_{-11}\,\nu_\tau$ at $200\text{ fb}^{-1}$) and `arXiv:2306.01578`'s $\sim 4000\,\nu_e$ ($150\text{ fb}^{-1}$ with Pythia 8 QCD-inspired color reconnection — note the factor $\sim 9$ spread already exists between those two published papers!).
+- **FASER Run 3 data context (`manual_reading_only`):** `arXiv:2507.23552` ($9.5\text{ fb}^{-1}$, $324.1\text{ kg}$ analyzed mass, $\eta \ge 8.76$) observed $5\,\nu_e$ vs. $4.08$ expected ($1.54$ charm). Correctly normalized to **$324.1\text{ kg}$**, our `FASERnu9p5_matched_sat_pet` gives **`0.333` $\nu_e$** (without detector efficiency factors) — roughly **$4.6\times$ below** the published charm expectation `1.54` (previously `1.24` erroneously omitted the `324.1 kg` mass scaling!), underscoring the substantial combined shortfall from the untuned LO Param 2 PDF, constant $K_{\mathrm{NLO}}=2.5$, and collinear Peterson fragmentation ($p_{T,H}=p_{T,c}$). `arXiv:2604.16244` ($176.8\text{ fb}^{-1}$ electronic detector, $r\le 10\text{ cm}$) observed $65 \pm 12\,\nu_e$ vs. $42 \pm 27$ expected ($5.5\sigma$, our charm-only `8.95` $\nu_e$ before efficiencies and light-hadron flux); `arXiv:2412.03186` ($65.6\text{ fb}^{-1}$) measured $338.1 \pm 19.0 \pm 8.8$ $\nu_\mu$ CC (vs. $298.4 \pm 42.6$ expected, mostly light hadrons); `arXiv:2507.06022` reports NN$\nu$flux 20–40% above EPOS+POWHEG. Our results emphasize that **saturation, PDF normalization at high $x_1$, and forward hadronization** dominate the current forward-charm neutrino flux uncertainty budget.
 
 ---
 
@@ -306,7 +330,7 @@ Every audit item is strictly categorized into `checked_by_calculation` (recomput
 ## 9. Limitations and Open Parts
 
 1. **Heuristic additive prescription (no differential $\mathcal{O}(\alpha_s^3)$ NLO matching):** The collinear baseline uses `arXiv:2312.12993` Table VII LO Param 2 PDFs with constant $K_{\mathrm{NLO}} = 2.5$ rather than differential NLO/NNLO POWHEG/FONLL matrix elements through $\mathcal{O}(\alpha_s^3)$, and `sub_lo_dip` uses different $k_T$ integration limits (`[0.08, muF]`) and on-shell kinematics than `hyb_rcbk` (`[0.15, 25.0]`). Section 6.3 reports separate spectra only at $100\text{ TeV}$.
-2. **Unstable linear `rcBFKL` baseline and nuclear dilute scaling (model diagnostics only):** Un-unitarized linear evolution cannot define a cutoff-independent physical baseline (`lin_nue` shifts `298.62 -> 461.54` across $k_{\mathrm{lo}}=0.15\to 0.08\text{ GeV}$ at `nk=96`, `66.46` unclamped, `502.28` at $k_{\mathrm{hi}}=50$) and breaks additive combination (`141` / `142` clipped points at $13.6$ / $14\text{ TeV}$). Nuclear area scaling gives $(c_A A^{1/3})^{\gamma-1} = 1.1926$ for $^{208}\text{Pb}$ at $Y=0, r\to 0$ (not $1.0$).
+2. **Unstable linear `rcBFKL` baseline and nuclear dilute scaling (model diagnostics only):** Un-unitarized linear evolution cannot define a cutoff-independent physical baseline (for FASER$\nu$ $1.1\text{ t}$ $25\times 30\text{ cm}^2$, `lin_nue` shifts `238.74 -> 368.95` across $k_{\mathrm{lo}}=0.15\to 0.08\text{ GeV}$ at `nk=96`, `53.16` unclamped, `401.52` at $k_{\mathrm{hi}}=50$) and breaks additive combination (`141` / `142` clipped points at $13.6$ / $14\text{ TeV}$). Nuclear area scaling gives $(c_A A^{1/3})^{\gamma-1} = 1.1926$ for $^{208}\text{Pb}$ at $Y=0, r\to 0$ (not $1.0$).
 3. **Printed-equation conservation scope & GLR-MQ positivity clamp:** The Zhu–Ruan conservation finding is restricted to the literally printed equations of `arXiv:2312.12993` (and `9907330`/`0102025`); the legacy `zrcorr_*` test kernel carries a residual singlet moment $m_2(P^{GG\to q\bar q}) = +17/4608 \neq 0$. At $R = 0.4\text{ GeV}^{-1}$, uncompensated GLR-MQ `-G^2` drives $xG$ negative unless clamped.
 4. **Simplified forward hadronization & detector response:** Collinear Peterson/delta fragmentation with fixed $p_{T,H} = p_{T,c}$ omits color reconnection, intrinsic charm, and full detector reconstruction efficiencies/backgrounds (notably relevant to the $5.5\sigma$ `2604.16244` and `2306.01578` vs. `2309.12793` spread).
 5. **1-loop running coupling and LO BK kernel:** Full NLL BK (collinearly improved / NLO impact factor) and nuclear Woods–Saxon impact-parameter geometry are deferred beyond this partial result.
@@ -331,6 +355,8 @@ Every audit item is strictly categorized into `checked_by_calculation` (recomput
 - `arXiv:2210.08890` — R. Maciuła, A. Szczurek, Phys. Rev. D 107, 034002 (2023).
 - `arXiv:2306.01578` — A. Bhattacharya, F. Kling, I. Sarcevic, A. M. Stasto, *Forward Neutrinos from Charm at Large Hadron Collider*, Phys. Rev. D 109, 014040 (2024).
 - `arXiv:2309.12793` — L. Buonocore, F. Kling, L. Rottoli, J. Sominka, *Predictions for Neutrinos and New Physics from Forward Heavy Hadron Production at the LHC*, Eur. Phys. J. C 84 (2024).
+- `arXiv:2210.02784` — SND@LHC Collaboration, *SND@LHC: The Scattering and Neutrino Detector at the LHC* (2022).
+- `arXiv:2305.09383` — SND@LHC Collaboration, *Observation of collider muon neutrinos with the SND@LHC experiment* (2023).
 - `arXiv:2403.12520` — FASER Collaboration, emulsion $\nu_e/\nu_\mu$ observation (2024).
 - `arXiv:2412.03186` — FASER Collaboration, $65.6\text{ fb}^{-1}$ $\nu_\mu$ flux measurement (2024).
 - `arXiv:2507.06022` — NN$\nu$flux, forward neutrino fluxes (2025).

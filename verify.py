@@ -7,11 +7,13 @@ Physics Commons PC-1996 (PC-001996):
 Refuses python3 -O / PYTHONOPTIMIZE, verifies manifest.json SHA-256 digests, recomputes analytic
 SymPy + 80-dps mpmath (or python-flint Arb when available) identities live,
 validates all C++17 numerical JSON outputs (with strict NaN/Inf rejection),
-checks Rev-1 diagnostics (m2(P_G)+m2(P_q)=17/4608, dilute (c_A A^(1/3))^(gamma-1)
-dipole ratio, complete-sum 7-point scale variation, k_lo/quadrature sensitivity,
-and split-interval DGLAP moments), cross-checks neutrino decay integration
-independently in Python, and executes 29 real tamper-mutation tests (including
-manifest SHA-256 tampering).
+checks Rev-1/Rev-2 diagnostics (m2(P_G)+m2(P_q)=17/4608, dilute (c_A A^(1/3))^(gamma-1)
+dipole ratio, true r=2.0 rcBK refinement triplet + OFAT sweeps, exact detector
+mass/footprint normalizations for all 5 detectors, complete-sum 7-point scale
+variation, k_lo/quadrature sensitivity, and split-interval DGLAP moments),
+cross-checks neutrino decay integration independently in Python across disk,
+centered-rectangle, and off-axis-quadrant footprints, and executes 33 real
+tamper-mutation tests (including manifest SHA-256 tampering).
 
 Output is strictly deterministic (no timestamps, hostnames, or temp paths) so
 repeated runs and fresh remote clones produce byte-identical stdout.
@@ -374,16 +376,31 @@ def check_rcbk(rcbk):
     if not (0.0 <= err_gbw < 1e-3):
         raise AssertionError(f"GBW Hankel rel err too large: {err_gbw}")
 
-    # Convergence, Richardson & GCI at Y=11.51292546 (x=1e-7)
+    # Convergence: (a) true common factor-of-2 refinement triplet (r = 2.0 on Nr-1, Nth, AND dY!)
     Y7 = 11.51292546
     conv = rcbk["convergence_runs"]
-    q_c = _interp_y(conv["conv_coarse_100_20_0p10"], Y7)
-    q_m = _interp_y(conv["conv_med_150_28_0p05"], Y7)
-    q_f = _interp_y(conv["conv_fine_200_36_0p025"], Y7)
-    q_rk2 = _interp_y(conv["conv_rk2_150_28_0p05"], Y7)
+    rc_run = conv["ref2_coarse_60_12_0p10"]
+    rm_run = conv["ref2_med_120_24_0p05"]
+    rf_run = conv["ref2_fine_240_48_0p025"]
+    rk2_run = conv["ref2_rk2_120_24_0p05"]
+    # Strictly enforce common refinement ratio r = 2.0 across ALL three axes
+    for r_axis, label in [
+        ((rm_run["Nr"] - 1) / (rc_run["Nr"] - 1), "Nr_cm"),
+        ((rf_run["Nr"] - 1) / (rm_run["Nr"] - 1), "Nr_mf"),
+        (rm_run["Nth"] / rc_run["Nth"], "Nth_cm"),
+        (rf_run["Nth"] / rm_run["Nth"], "Nth_mf"),
+        (rc_run["dY"] / rm_run["dY"], "dY_cm"),
+        (rm_run["dY"] / rf_run["dY"], "dY_mf"),
+    ]:
+        if abs(r_axis - 2.0) > 1e-12:
+            raise AssertionError(f"Non-uniform refinement ratio for {label}: {r_axis} != 2.0")
 
-    rk2_arr = conv["conv_rk2_150_28_0p05"]["Qs2_def1"]
-    med_arr = conv["conv_med_150_28_0p05"]["Qs2_def1"]
+    q_c = _interp_y(rc_run, Y7)
+    q_m = _interp_y(rm_run, Y7)
+    q_f = _interp_y(rf_run, Y7)
+
+    rk2_arr = rk2_run["Qs2_def1"]
+    med_arr = rm_run["Qs2_def1"]
     if len(rk2_arr) != len(med_arr):
         raise AssertionError("RK2 vs RK4 grid length mismatch")
     rk2_rk4_rel = max(abs(a - b) / b for a, b in zip(rk2_arr, med_arr))
@@ -392,7 +409,7 @@ def check_rcbk(rcbk):
     grid_spread = max(abs(q_c - q_f), abs(q_m - q_f)) / q_f
     if grid_spread >= 0.05:
         raise AssertionError(f"rcBK grid spread too large: {grid_spread}")
-    # Observed order & GCI (if monotone, else conservative spread-based GCI)
+    # Observed order & GCI (valid because common refinement ratio r = 2.0 is verified above)
     if (q_c - q_m) * (q_m - q_f) > 0 and abs(q_m - q_f) > 1e-12:
         p_obs = math.log(abs(q_c - q_m) / abs(q_m - q_f)) / math.log(2.0)
         p_eff = max(1.0, min(4.0, p_obs))
@@ -402,6 +419,20 @@ def check_rcbk(rcbk):
         p_obs = 0.0
         gci_fine = 1.25 * max(abs(q_c - q_f), abs(q_m - q_f)) / q_f
         q_rich = q_f
+
+    # (b) Separate OFAT sweeps (Nr, Nth, dY varied individually around 161, 28, 0.05)
+    ofat = rcbk["ofat_convergence_runs"]
+    if len(ofat) != 7:
+        raise AssertionError(f"Expected 7 OFAT runs, got {len(ofat)}")
+    qb = _interp_y(ofat["ofat_base_160_28_0p05"], Y7)
+    nr_vals = [_interp_y(ofat[k], Y7) for k in ("ofat_Nr_100_28_0p05", "ofat_base_160_28_0p05", "ofat_Nr_220_28_0p05")]
+    nth_vals = [_interp_y(ofat[k], Y7) for k in ("ofat_Nth_160_16_0p05", "ofat_base_160_28_0p05", "ofat_Nth_160_48_0p05")]
+    dy_vals = [_interp_y(ofat[k], Y7) for k in ("ofat_dY_160_28_0p10", "ofat_base_160_28_0p05", "ofat_dY_160_28_0p025")]
+    ofat_nr_pct = 100.0 * (max(nr_vals) - min(nr_vals)) / qb
+    ofat_nth_pct = 100.0 * (max(nth_vals) - min(nth_vals)) / qb
+    ofat_dy_pct = 100.0 * (max(dy_vals) - min(dy_vals)) / qb
+    if max(ofat_nr_pct, ofat_nth_pct, ofat_dy_pct) >= 5.0:
+        raise AssertionError(f"OFAT spread too large: Nr={ofat_nr_pct}%, Nth={ofat_nth_pct}%, dY={ofat_dy_pct}%")
 
     phys = rcbk["physics_runs"]
     for nm, run in phys.items():
@@ -466,6 +497,9 @@ def check_rcbk(rcbk):
         "lam_hve_y7": round(_interp_lam(phys["AAMQS_MV_heavy_e"], Y7), 4),
         "lam_fix_y7": round(lam_fix, 4),
         "dilute_pb208_y0": round(dil_pb, 6),
+        "ofat_Nr_pct": round(ofat_nr_pct, 4),
+        "ofat_Nth_pct": round(ofat_nth_pct, 4),
+        "ofat_dY_pct": round(ofat_dy_pct, 4),
     }
 
 
@@ -525,17 +559,108 @@ def check_dglap(dg):
     }
 
 
-def recompute_fasernu_delta(ys, ps, grid_mb, z_val, eta_min=8.76, lumi_ifb=200.0, rho_A=1.16e27):
-    """Independent Python verification of boosted 3-body D->K e nu_e decay yield."""
+_GL12_X, _GL12_W = np.polynomial.legendre.leggauss(12)
+_GL64_X, _GL64_W = np.polynomial.legendre.leggauss(64)
+M_U_KG = 1.6605390666e-27
+
+
+def _det_azimuth_frac(det, r):
+    if r < 0.0:
+        return 0.0
+    sh = det["shape"]
+    if sh == 0:
+        return 1.0 if r <= det["r_max_m"] else 0.0
+    if r <= 1e-15:
+        return 1.0 if sh == 1 else (0.25 if (det["x0_m"] == 0.0 and det["y0_m"] == 0.0) else 0.0)
+    x0, x1, y0, y1 = det["x0_m"], det["x1_m"], det["y0_m"], det["y1_m"]
+    if r <= x0 or r <= y0:
+        return 0.0
+    px_hi = 0.5 * math.pi if x0 <= 0.0 else math.acos(min(1.0, max(0.0, x0 / r)))
+    px_lo = 0.0 if r <= x1 else math.acos(min(1.0, max(0.0, x1 / r)))
+    py_lo = 0.0 if y0 <= 0.0 else math.asin(min(1.0, max(0.0, y0 / r)))
+    py_hi = 0.5 * math.pi if r <= y1 else math.asin(min(1.0, max(0.0, y1 / r)))
+    dphi = min(px_hi, py_hi) - max(px_lo, py_lo)
+    if dphi <= 0.0:
+        return 0.0
+    return (2.0 * dphi / math.pi) if sh == 1 else (dphi / (2.0 * math.pi))
+
+
+def _det_acceptance(det, theta_H, dth):
+    if det["shape"] == 0:
+        th_max = math.atan2(det["r_max_m"], det["distance_m"])
+        if abs(theta_H - dth) >= th_max:
+            return 0.0
+        if theta_H + dth <= th_max:
+            return 1.0
+        cmax = (th_max**2 - theta_H**2 - dth**2) / max(2.0 * theta_H * dth, 1e-18)
+        phi_hi = 0.0 if cmax >= 1.0 else (math.pi if cmax <= -1.0 else math.acos(cmax))
+        return max(0.0, (math.pi - phi_hi) / math.pi)
+    L = det["distance_m"]
+    rH = L * math.tan(theta_H)
+    dr = L * math.tan(min(dth, 1.4))
+    r_lo = abs(rH - dr)
+    r_hi = rH + dr
+    x0, x1, y0, y1 = det["x0_m"], det["x1_m"], det["y0_m"], det["y1_m"]
+    r_dmin = 0.0 if det["shape"] == 1 else math.hypot(x0, y0)
+    r_dmax = math.hypot(x1, y1)
+    if r_lo >= r_dmax or r_hi <= r_dmin:
+        return 0.0
+    if det["shape"] == 1 and r_hi <= min(x1, y1):
+        return 1.0
+    if rH < 1e-12 or dr < 1e-12:
+        return _det_azimuth_frac(det, rH + dr)
+    bps = [0.0, math.pi]
+    r2sum = rH * rH + dr * dr
+    denom = 2.0 * rH * dr
+    for rc in (x0, x1, y0, y1, math.hypot(x0, y0), math.hypot(x1, y0), math.hypot(x0, y1), math.hypot(x1, y1)):
+        if r_lo < rc < r_hi:
+            ca = (rc * rc - r2sum) / denom
+            if -1.0 < ca < 1.0:
+                bps.append(math.acos(ca))
+    bps.sort()
+    acc = 0.0
+    for i in range(len(bps) - 1):
+        a0, a1 = bps[i], bps[i + 1]
+        if a1 - a0 < 1e-14:
+            continue
+        mid, hlf = 0.5 * (a0 + a1), 0.5 * (a1 - a0)
+        for k in range(12):
+            al = mid + hlf * _GL12_X[k]
+            rv = math.sqrt(max(0.0, r2sum + denom * math.cos(al)))
+            acc += _GL12_W[k] * hlf * _det_azimuth_frac(det, rv)
+    return acc / math.pi
+
+
+def _peterson_nodes(eps):
+    zs = 0.5 * (_GL64_X + 1.0)
+    norm = 0.0
+    for k in range(64):
+        z = zs[k]
+        if 1e-6 < z < 1.0 - 1e-6:
+            d = 1.0 - 1.0 / z - eps / (1.0 - z)
+            norm += 0.5 * _GL64_W[k] / (z * d * d)
+    nodes = []
+    for k in range(12):
+        z = 0.5 * (_GL12_X[k] + 1.0)
+        if 1e-6 < z < 1.0 - 1e-6:
+            d = 1.0 - 1.0 / z - eps / (1.0 - z)
+            wz = 0.5 * _GL12_W[k] / (norm * z * d * d)
+            nodes.append((z, wz))
+    return nodes
+
+
+def recompute_det_nue(ys, ps, grid_mb, det, z_fixed=None, pet_eps=0.035):
+    """Independent Python verification of boosted 3-body D->K e nu_e decay yield
+    for any detector footprint (disk, centered rectangle, or off-axis quadrant square)."""
     gl_u_x, gl_u_w = np.polynomial.legendre.leggauss(10)
     gl_c_x, gl_c_w = np.polynomial.legendre.leggauss(16)
     br = 0.606 * 0.0649 + 0.244 * 0.1607 + 0.081 * 0.0650 + 0.061 * 0.0395
     mD, mK = 1.87, 0.49368
     Emax = (mD * mD - mK * mK) / (2.0 * mD)
-    th_min = 2.0 * math.atan(math.exp(-15.0))
-    th_max = 2.0 * math.atan(math.exp(-eta_min))
-    cc_pref = 0.5 * (0.67e-38 + 0.34e-38) * rho_A
-    flux_pref = lumi_ifb * 1e12
+    cc_pref = 0.5 * (0.67e-38 + 0.34e-38) * det["rho_A_cm2"]
+    flux_pref = det["lumi_ifb"] * 1e12
+    pbeam = 0.5 * det["sqrt_s_GeV"]
+    z_nodes = [(z_fixed, 1.0)] if z_fixed is not None else _peterson_nodes(pet_eps)
     tot = 0.0
     for iy in range(len(ys) - 1):
         yc = 0.5 * (ys[iy] + ys[iy + 1])
@@ -547,38 +672,33 @@ def recompute_fasernu_delta(ys, ps, grid_mb, z_val, eta_min=8.76, lumi_ifb=200.0
             if sig <= 0.0:
                 continue
             wc_base = 2.0 * flux_pref * sig * dy * dp
-            pL = min(0.99 * 6800.0, z_val * math.sqrt(pTc * pTc + 1.5 * 1.5) * math.sinh(yc))
-            E_H = math.sqrt(pL * pL + pTc * pTc + mD * mD)
-            b_H = math.sqrt(pL * pL + pTc * pTc) / E_H
-            g_H = E_H / mD
-            th_H = math.atan2(pTc, pL)
-            for iu in range(10):
-                u = 0.5 * (gl_u_x[iu] + 1.0)
-                wu = 0.5 * gl_u_w[iu] * 12.0 * u * u * (1.0 - u)
-                Es = u * Emax
-                for ic in range(16):
-                    ct = gl_c_x[ic]
-                    st = math.sqrt(max(0.0, 1.0 - ct * ct))
-                    wc = 0.5 * gl_c_w[ic]
-                    Enu = g_H * Es * (1.0 + b_H * ct)
-                    if Enu < 100.0 or Enu >= 6800.0:
-                        continue
-                    ppar = g_H * Es * (ct + b_H)
-                    pper = Es * st
-                    if ppar <= 0.0:
-                        continue
-                    dth = math.atan2(pper, ppar)
-                    if th_H + dth <= th_min or abs(th_H - dth) >= th_max:
-                        f = 0.0
-                    elif th_H + dth <= th_max and abs(th_H - dth) >= th_min:
-                        f = 1.0
-                    else:
-                        cmax = (th_max**2 - th_H**2 - dth**2) / max(2.0 * th_H * dth, 1e-18)
-                        cmin = (th_min**2 - th_H**2 - dth**2) / max(2.0 * th_H * dth, 1e-18)
-                        phi_hi = 0.0 if cmax >= 1.0 else (math.pi if cmax <= -1.0 else math.acos(cmax))
-                        phi_lo = 0.0 if cmin >= 1.0 else (math.pi if cmin <= -1.0 else math.acos(cmin))
-                        f = max(0.0, (phi_lo - phi_hi) / math.pi)
-                    tot += wc_base * br * wu * wc * f * cc_pref * Enu
+            pLc = math.sqrt(pTc * pTc + 1.5 * 1.5) * math.sinh(yc)
+            for z_val, wz in z_nodes:
+                pL = min(0.99 * pbeam, z_val * pLc)
+                E_H = math.sqrt(pL * pL + pTc * pTc + mD * mD)
+                b_H = math.sqrt(pL * pL + pTc * pTc) / E_H
+                g_H = E_H / mD
+                th_H = math.atan2(pTc, pL)
+                for iu in range(10):
+                    u = 0.5 * (gl_u_x[iu] + 1.0)
+                    wu = 0.5 * gl_u_w[iu] * 12.0 * u * u * (1.0 - u)
+                    Es = u * Emax
+                    for ic in range(16):
+                        ct = gl_c_x[ic]
+                        st = math.sqrt(max(0.0, 1.0 - ct * ct))
+                        wc = 0.5 * gl_c_w[ic]
+                        Enu = g_H * Es * (1.0 + b_H * ct)
+                        if Enu < 100.0 or Enu >= 6800.0:
+                            continue
+                        ppar = g_H * Es * (ct + b_H)
+                        pper = Es * st
+                        if ppar <= 0.0:
+                            continue
+                        dth = math.atan2(pper, ppar)
+                        f = _det_acceptance(det, th_H, dth)
+                        if f <= 0.0:
+                            continue
+                        tot += wc_base * wz * br * wu * wc * f * cc_pref * Enu
     return tot
 
 
@@ -635,11 +755,42 @@ def check_charm_and_neutrino(cn):
     if not (y_pet < y_lin):
         raise AssertionError("Saturation suppression violated in FASERnu yield")
 
-    # Independent Python cross-check of C++ neutrino integrator (catches any nz/phase-space bug!)
-    py_del = recompute_fasernu_delta(ys, ps, g13["hyb_rcbk_heavy_e"], 1.00)
-    py_z90 = recompute_fasernu_delta(ys, ps, g13["hyb_rcbk_heavy_e"], 0.90)
-    py_rem = recompute_fasernu_delta(ys, ps, g13["hyb_rcbk_heavy_e"], 1.08)
-    for label, py_v, cpp_v in [("delta(z=1.0)", py_del, y_del), ("z090", py_z90, y_z90), ("remnant(z=1.08)", py_rem, y_rem)]:
+    # Rev-2: Exact detector target mass & transverse footprint consistency checks
+    ds = cn["detector_specs"]
+    expected_masses = {
+        "FASERnu_200ifb": 1100.0,
+        "FASERnu_9p5ifb_324kg": 324.1,
+        "SNDLHC_250ifb": 830.0,
+        "FLArE_FPF_3iab_14TeV": 9772.0,
+    }
+    if len(ds) != 5:
+        raise AssertionError(f"Expected 5 detector_specs, got {len(ds)}")
+    for dname, dspec in ds.items():
+        if abs(dspec["area_integral_cm2"] - dspec["area_cm2"]) / dspec["area_cm2"] > 1e-4:
+            raise AssertionError(f"Area integral mismatch for {dname}")
+        if abs(dspec["effective_mass_kg"] - dspec["mass_kg"]) / dspec["mass_kg"] > 1e-4:
+            raise AssertionError(f"Effective mass mismatch for {dname}")
+        rho_exp = dspec["mass_kg"] / (dspec["area_cm2"] * M_U_KG)
+        if abs(dspec["rho_A_cm2"] - rho_exp) / rho_exp > 1e-4:
+            raise AssertionError(f"rho_A mismatch for {dname}")
+        if dname in expected_masses and abs(dspec["mass_kg"] - expected_masses[dname]) > 0.1:
+            raise AssertionError(f"Unexpected published mass for {dname}: {dspec['mass_kg']}")
+    if abs(ds["FASER_elec_176p8ifb"]["rho_A_cm2"] - ds["FASERnu_200ifb"]["rho_A_cm2"]) / ds["FASERnu_200ifb"]["rho_A_cm2"] > 1e-4:
+        raise AssertionError("FASER_elec_176p8ifb should share FASERnu_200ifb W column density")
+
+    # Independent Python cross-check of C++ neutrino integrator across ALL 3 footprint shapes!
+    py_del = recompute_det_nue(ys, ps, g13["hyb_rcbk_heavy_e"], ds["FASERnu_200ifb"], z_fixed=1.00)
+    py_z90 = recompute_det_nue(ys, ps, g13["hyb_rcbk_heavy_e"], ds["FASERnu_200ifb"], z_fixed=0.90)
+    py_rem = recompute_det_nue(ys, ps, g13["hyb_rcbk_heavy_e"], ds["FASERnu_200ifb"], z_fixed=1.08)
+    py_9p5 = recompute_det_nue(ys, ps, g13["matched_sat_heavy_e"], ds["FASERnu_9p5ifb_324kg"], z_fixed=None, pet_eps=0.035)
+    py_e177 = recompute_det_nue(ys, ps, g13["matched_sat_heavy_e"], ds["FASER_elec_176p8ifb"], z_fixed=None, pet_eps=0.035)
+    py_snd = recompute_det_nue(ys, ps, g13["matched_sat_heavy_e"], ds["SNDLHC_250ifb"], z_fixed=None, pet_eps=0.035)
+    for label, py_v, cpp_v in [
+        ("delta(z=1.0)", py_del, y_del), ("z090", py_z90, y_z90), ("remnant(z=1.08)", py_rem, y_rem),
+        ("FASERnu9p5_disk", py_9p5, nuy["FASERnu9p5_matched_sat_pet"]["total_nue"]),
+        ("FASERelec177_disk", py_e177, nuy["FASERelec177_matched_sat_pet"]["total_nue"]),
+        ("SNDLHC250_quadrant", py_snd, nuy["SNDLHC250_matched_sat_pet"]["total_nue"]),
+    ]:
         if abs(py_v - cpp_v) / max(cpp_v, 1e-12) > 1e-5:
             raise AssertionError(f"Cross-language neutrino check failed for {label}: py={py_v:.6f} vs cpp={cpp_v:.6f}")
 
@@ -698,12 +849,15 @@ def check_charm_and_neutrino(cn):
         "rpa_Pb208_y7p2_pt0p5": round(s_pb / s_p, 4),
         "flare3ab_mat_sat_nue": round(nuy["FLArE3ab_matched_sat_pet"]["total_nue"], 2),
         "flare3ab_mat_sat_nutau": round(nuy["FLArE3ab_matched_sat_pet"]["total_nutau"], 2),
+        "fasernu9p5_mat_sat_nue": round(nuy["FASERnu9p5_matched_sat_pet"]["total_nue"], 4),
+        "faserelec177_mat_sat_nue": round(nuy["FASERelec177_matched_sat_pet"]["total_nue"], 4),
+        "sndlhc250_mat_sat_nue": round(nuy["SNDLHC250_matched_sat_pet"]["total_nue"], 4),
         "clip_lin_13p6": cc["13p6TeV_lin"],
     }
 
 
 def run_tamper_tests(analytic, rcbk, dglap, cn):
-    """Execute 29 real tamper mutation tests and confirm ALL 29 are rejected."""
+    """Execute 33 real tamper mutation tests and confirm ALL 33 are rejected."""
     tests = []
 
     def must_fail(name, fn):
@@ -734,7 +888,7 @@ def run_tamper_tests(analytic, rcbk, dglap, cn):
     def m8():
         r = copy.deepcopy(rcbk); r["gbw_hankel_max_rel_err"] = 0.05; check_rcbk(r)
     def m9():
-        r = copy.deepcopy(rcbk); r["convergence_runs"]["conv_rk2_150_28_0p05"]["Qs2_def1"][-1] *= 1.02; check_rcbk(r)
+        r = copy.deepcopy(rcbk); r["convergence_runs"]["ref2_rk2_120_24_0p05"]["Qs2_def1"][-1] *= 1.02; check_rcbk(r)
     def m10():
         r = copy.deepcopy(rcbk); r["physics_runs"]["AAMQS_MV_e"]["Qs2_def1"][30] = -0.1; check_rcbk(r)
     def m11():
@@ -804,10 +958,20 @@ def run_tamper_tests(analytic, rcbk, dglap, cn):
         c = copy.deepcopy(cn)
         for row in c["klo_quad_sensitivity_FASERnu200"]:
             if row["label"] == "ref_0.08_25_96x20x32_clamp":
-                row["lin_nue"] = 300.0
+                row["lin_nue"] = 240.0
         check_charm_and_neutrino(c)
     def m29():
         d = copy.deepcopy(dglap); d["dglap_moment_split_R0p4_Q100"]["zr_Pq_z2_only_R0p4"]["split"]["mom_tot"] = 0.990; check_dglap(d)
+
+    # 30-33: Rev-2 invariant mutations (uniform r=2 refinement & detector mass/footprint)
+    def m30():
+        r = copy.deepcopy(rcbk); r["convergence_runs"]["ref2_coarse_60_12_0p10"]["Nr"] = 100; check_rcbk(r)
+    def m31():
+        c = copy.deepcopy(cn); c["detector_specs"]["SNDLHC_250ifb"]["mass_kg"] = 17800.0; check_charm_and_neutrino(c)
+    def m32():
+        c = copy.deepcopy(cn); c["detector_specs"]["FASERnu_200ifb"]["area_integral_cm2"] *= 1.25; check_charm_and_neutrino(c)
+    def m33():
+        c = copy.deepcopy(cn); c["neutrino_yields"]["SNDLHC250_matched_sat_pet"]["total_nue"] *= 20.0; c["neutrino_yields"]["SNDLHC250_matched_sat_pet"]["nue_bins"] = [20.0 * v for v in c["neutrino_yields"]["SNDLHC250_matched_sat_pet"]["nue_bins"]]; check_charm_and_neutrino(c)
 
     for nm, fn in [
         ("T01_gamma_s", m1), ("T02_v_c", m2), ("T03_MP_c_sub_factor4", m3),
@@ -820,7 +984,9 @@ def run_tamper_tests(analytic, rcbk, dglap, cn):
         ("T22_neutrino_bin_sum", m22), ("T23_mc_hierarchy", m23), ("T24_manifest_sha256", m24),
         ("T25_m2_singlet_17_4608", m25), ("T26_dilute_pb208_ratio", m26),
         ("T27_complete_sum_7pt_scale", m27), ("T28_klo_lin_instability", m28),
-        ("T29_dglap_split_sum", m29),
+        ("T29_dglap_split_sum", m29), ("T30_ref2_mixed_ratio", m30),
+        ("T31_det_mass_mismatch", m31), ("T32_det_area_integral", m32),
+        ("T33_snd_footprint_overcount", m33),
     ]:
         must_fail(nm, fn)
 
