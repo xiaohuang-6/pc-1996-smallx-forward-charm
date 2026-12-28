@@ -1,6 +1,33 @@
 {
   "Q_save": [1.300000e+00, 1.500000e+00, 2.000000e+00, 3.000000e+00, 5.000000e+00, 1.000000e+01, 3.000000e+01, 1.000000e+02],
   "x_probe": [1.000000e-07, 3.000000e-07, 1.000000e-06, 3.000000e-06, 1.000000e-05, 1.000000e-04, 1.000000e-03, 1.000000e-02, 1.000000e-01],
+  "conservation_note": "Conservation finding is limited to the discrepancy in the literally printed equations (arXiv:2312.12993 Eqs. (3)-(6), (8)-(9)). Legacy zrcorr_* keys apply an extra factor of z to BOTH PG and Pq, which zeroes only m2(P_G)=0 while leaving nonzero singlet moment m2(P_q)=+17/4608 in the Sec. 8.1 convention. With split-interval quadrature at x1=x, the +0.0033 unsplit drift disappears, isolating +0.000130 from m2(P_q)=+17/4608.",
+  "dglap_moment_split_R0p4_Q100": {
+    "linear_R3p0": {
+      "unsplit": {"mom_S": 0.5708579154, "mom_G": 0.4282060194, "mom_tot": 0.9990639348, "xg_1e7": 841.3704234, "xS_1e7": 148.5793282},
+      "split":   {"mom_S": 0.5708579154, "mom_G": 0.4282060194, "mom_tot": 0.9990639348, "xg_1e7": 841.3704234, "xS_1e7": 148.5793282}
+    },
+    "zr_PG_z2_only_R0p4": {
+      "unsplit": {"mom_S": 0.5716096363, "mom_G": 0.4306513743, "mom_tot": 1.002261011, "xg_1e7": 612.7189888, "xS_1e7": 105.4719082},
+      "split":   {"mom_S": 0.5708296466, "mom_G": 0.4281273268, "mom_tot": 0.9989569734, "xg_1e7": 606.2433481, "xS_1e7": 104.287287}
+    },
+    "zr_Pq_z2_only_R0p4": {
+      "unsplit": {"mom_S": 0.5709701692, "mom_G": 0.4282454531, "mom_tot": 0.9992156223, "xg_1e7": 841.3846463, "xS_1e7": 148.3589288},
+      "split":   {"mom_S": 0.5709539576, "mom_G": 0.428239792, "mom_tot": 0.9991937496, "xg_1e7": 841.3188955, "xS_1e7": 148.4039059}
+    },
+    "zrcorr_both_z2_R0p4": {
+      "unsplit": {"mom_S": 0.5717143763, "mom_G": 0.43068856, "mom_tot": 1.002402936, "xg_1e7": 612.7052698, "xS_1e7": 105.3314648},
+      "split":   {"mom_S": 0.5709182569, "mom_G": 0.4281587978, "mom_tot": 0.9990770547, "xg_1e7": 606.1971216, "xS_1e7": 104.1647733}
+    },
+    "zr_literal_z_R0p4": {
+      "unsplit": {"mom_S": 0.5506181559, "mom_G": 0.3652999984, "mom_tot": 0.9159181543, "xg_1e7": 245.4709074, "xS_1e7": 41.66124737},
+      "split":   {"mom_S": 0.5501776088, "mom_G": 0.3639672809, "mom_tot": 0.9141448896, "xg_1e7": 245.2563494, "xS_1e7": 41.61824103}
+    },
+    "zr_PG_minus_Pq_z2_R0p4": {
+      "unsplit": {"mom_S": 0.5716806226, "mom_G": 0.4305798327, "mom_tot": 1.002260455, "xg_1e7": 612.7973705, "xS_1e7": 105.3507657},
+      "split":   {"mom_S": 0.5708897877, "mom_G": 0.4280672248, "mom_tot": 0.9989570125, "xg_1e7": 606.3261148, "xS_1e7": 104.1900078}
+    }
+  },
   "runs": {
     "linear_R3p0": {
       "momentum_sum": [9.9999954484e-01, 9.9995072816e-01, 9.9986484488e-01, 9.9974833609e-01, 9.9962299285e-01, 9.9948412224e-01, 9.9927619077e-01, 9.9906393482e-01],

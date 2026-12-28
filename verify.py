@@ -4,11 +4,14 @@ verify.py — Deterministic, zero-extra-dependency verification harness for
 Physics Commons PC-1996 (PC-001996):
   "Predictive small-x QCD for far-forward charm at momentum fractions near 10^-7"
 
-Refuses python3 -O, verifies manifest.json SHA-256 digests, recomputes analytic
+Refuses python3 -O / PYTHONOPTIMIZE, verifies manifest.json SHA-256 digests, recomputes analytic
 SymPy + 80-dps mpmath (or python-flint Arb when available) identities live,
 validates all C++17 numerical JSON outputs (with strict NaN/Inf rejection),
-cross-checks neutrino decay integration independently in Python, and executes
-24 real tamper-mutation tests (including manifest SHA-256 tampering).
+checks Rev-1 diagnostics (m2(P_G)+m2(P_q)=17/4608, dilute (c_A A^(1/3))^(gamma-1)
+dipole ratio, complete-sum 7-point scale variation, k_lo/quadrature sensitivity,
+and split-interval DGLAP moments), cross-checks neutrino decay integration
+independently in Python, and executes 29 real tamper-mutation tests (including
+manifest SHA-256 tampering).
 
 Output is strictly deterministic (no timestamps, hostnames, or temp paths) so
 repeated runs and fresh remote clones produce byte-identical stdout.
@@ -261,7 +264,7 @@ def check_analytic_live(analytic):
     psa = analytic["primary_source_audit"]
     calc = psa["checked_by_calculation"]
     man = psa["manual_reading_only"]
-    if len(calc) != 5 or len(man) != 7:
+    if len(calc) != 6 or len(man) != 7:
         raise AssertionError(f"Unexpected audit item counts: {len(calc)}, {len(man)}")
     for item in man:
         if item.get("method") != "manual_reading_only":
@@ -299,6 +302,12 @@ def check_analytic_live(analytic):
         raise AssertionError("PG_2312 m1 mismatch")
     if mom(PG_2312, 2) != calc[0]["m2_gain_minus_loss"] or calc[0]["m2_gain_minus_loss"] != "0":
         raise AssertionError("PG_2312 m2 mismatch")
+    m2_q23_live = mom(Pq_2312, 2)
+    m2_sum_live = str(sp.simplify(sp.sympify(mom(PG_2312, 2)) + sp.sympify(m2_q23_live)))
+    if m2_q23_live != calc[0]["m2_singlet_Pq_2312"] or m2_sum_live != calc[0]["m2_sum_PG_plus_Pq_2312"] or m2_sum_live != "17/4608":
+        raise AssertionError(f"PG+Pq extra-z m2 sum mismatch: {m2_sum_live}")
+    if calc[0].get("total_momentum_conserved_with_extra_z") is not False:
+        raise AssertionError("extra-z total momentum flag must be False")
     if mom(PG_9907, 1) != calc[1]["m1_gain_minus_loss"] or calc[1]["m1_gain_minus_loss"] != "-627/256":
         raise AssertionError("PG_9907 m1 mismatch")
     if str(sp.simplify((PG_2312 / PG_9907).subs(x, x1))) != calc[1]["ratio_PG2312_to_PG9907_at_z_half"]:
@@ -312,6 +321,11 @@ def check_analytic_live(analytic):
     # 1-loop VFNS matching continuity
     if calc[4]["continuity_err_mc"] >= 1e-70 or calc[4]["continuity_err_mb"] >= 1e-70:
         raise AssertionError("VFNS matching continuity check failed")
+    # Exact Y=0 dilute per-nucleon dipole ratio (c_A * A^(1/3))^(gamma - 1)
+    g_hve = calc[5]["gamma_heavy_e"]
+    exp_pb_dil = round((208.0 ** (1.0 / 3.0)) ** (g_hve - 1.0), 6)
+    if abs(calc[5]["dilute_y0_ratios"]["NUC_Pb208_c1"] - exp_pb_dil) > 1e-6 or calc[5]["pb208_equals_unity"] is not False:
+        raise AssertionError("Dilute Pb208 Y=0 dipole ratio check failed")
 
     # 4. Kinematics map
     kin = analytic["kinematics_map"]
@@ -427,6 +441,18 @@ def check_rcbk(rcbk):
     if any(xg_sat_y7[i] < xg_sat_y7[i - 1] - 1e-12 for i in range(1, len(xg_sat_y7))):
         raise AssertionError("xg_dip not monotone for saturated AAMQS_MV_heavy_e")
 
+    # Rev-1: Exact Y=0 dilute per-nucleon dipole ratio check (c_A * A^(1/3))^(gamma - 1)
+    dil = rcbk["dilute_per_nucleon_dipole_ratios"]
+    g_hve = dil["gamma_heavy_e"]
+    for key, A, cA in [("NUC_N14_c1", 14.0, 1.0), ("NUC_W184_c1", 184.0, 1.0), ("NUC_W184_c05", 184.0, 0.5), ("NUC_Pb208_c1", 208.0, 1.0)]:
+        exp_rat = (cA * (A ** (1.0 / 3.0))) ** (g_hve - 1.0)
+        got_rat = dil[key]["analytic_y0_dilute"]
+        if abs(got_rat - exp_rat) > 1e-5:
+            raise AssertionError(f"Dilute analytic ratio mismatch for {key}: {got_rat} vs {exp_rat}")
+        if abs(dil[key]["y0_ratios"][2] - exp_rat) > 1e-4:
+            raise AssertionError(f"Dilute Y=0 r=1e-4 ratio mismatch for {key}")
+    dil_pb = dil["NUC_Pb208_c1"]["analytic_y0_dilute"]
+
     return {
         "gbw_err": round(err_gbw, 8),
         "q_mve_y7": round(q_mve, 4),
@@ -439,6 +465,7 @@ def check_rcbk(rcbk):
         "rk2_rk4_rel": rk2_rk4_rel,
         "lam_hve_y7": round(_interp_lam(phys["AAMQS_MV_heavy_e"], Y7), 4),
         "lam_fix_y7": round(lam_fix, 4),
+        "dilute_pb208_y0": round(dil_pb, 6),
     }
 
 
@@ -469,10 +496,31 @@ def check_dglap(dg):
     g_r30 = runs["zrcorr_fixedIC_R3.0"]["xg"][5][0]
     if not (g_r04 < g_r06 < g_r10 < g_r30 < g_lin):
         raise AssertionError("ZR recombination R-ordering violated at (x=1e-7, Q=10)")
+    # Rev-1: Split-interval DGLAP moment decomposition check
+    sp_d = dg["dglap_moment_split_R0p4_Q100"]
+    for nm, entry in sp_d.items():
+        for tag in ("unsplit", "split"):
+            rec = entry[tag]
+            if abs(rec["mom_tot"] - (rec["mom_S"] + rec["mom_G"])) > 1e-6:
+                raise AssertionError(f"mom_tot != mom_S + mom_G in {nm}/{tag}")
+    s_lin = sp_d["linear_R3p0"]["split"]["mom_tot"]
+    s_pg = sp_d["zr_PG_z2_only_R0p4"]["split"]["mom_tot"]
+    s_pq = sp_d["zr_Pq_z2_only_R0p4"]["split"]["mom_tot"]
+    s_pmq = sp_d["zr_PG_minus_Pq_z2_R0p4"]["split"]["mom_tot"]
+    s_lit = sp_d["zr_literal_z_R0p4"]["split"]["mom_tot"]
+    if not (s_pq > s_lin):
+        raise AssertionError("Expected positive singlet moment excess from m2(Pq)=+17/4608")
+    if abs(s_pmq - s_pg) > 1e-5:
+        raise AssertionError("PG_minus_Pq_z2 should match PG_z2_only total momentum")
+    if s_lit >= 0.95:
+        raise AssertionError("Split-quadrature literal Eqs.(3)-(6) should lose >5% momentum")
     return {
         "mom_lin": round(mom_lin, 6),
         "mom_zrc_0p4": round(mom_zrc, 6),
         "mom_lit_0p4": round(mom_lit, 6),
+        "mom_split_pg_0p4": round(s_pg, 6),
+        "mom_split_pq_0p4": round(s_pq, 6),
+        "mom_split_lit_0p4": round(s_lit, 6),
         "zr_ratio_0p4_to_lin": round(g_r04 / g_lin, 4),
     }
 
@@ -609,11 +657,40 @@ def check_charm_and_neutrino(cn):
     if not (ic_map["NUC_Pb208_c1"] < ic_map["NUC_W184_c1"] < ic_map["NUC_N14_c1"] < ic_map["AAMQS_MV_heavy_e"]):
         raise AssertionError("Nuclear shadowing ordering violated in FASERnu200 hybrid yield")
 
+    # Rev-1: Complete-sum 7-point scale variation consistency & clip counts
+    cc = cn["clip_counts"]
+    if cc["13p6TeV_sat"] != 0 or cc["13p6TeV_lin"] <= 0:
+        raise AssertionError(f"Unexpected 13.6 TeV clip counts: {cc}")
+    if len(ud["scale_7pt_sub_nue"]) != 7 or len(ud["scale_7pt_comb_clip_nue"]) != 7 or len(ud["scale_7pt_comb_unclip_nue"]) != 7:
+        raise AssertionError("Complete-sum 7-point scale array length != 7")
+    for i in range(7):
+        exp_u = ud["scale_7pt_fo_nue"][i] + ud["scale_7pt_hyb_nue"][i] - ud["scale_7pt_sub_nue"][i]
+        if abs(ud["scale_7pt_comb_unclip_nue"][i] - exp_u) > 1e-4:
+            raise AssertionError(f"Complete-sum unclipped mismatch at scale index {i}")
+        if ud["scale_7pt_comb_nclip"][i] == 0 and abs(ud["scale_7pt_comb_clip_nue"][i] - exp_u) > 1e-4:
+            raise AssertionError(f"Complete-sum clipped != unclipped despite nclip=0 at index {i}")
+
+    # Rev-1: k_lo / quadrature sensitivity diagnostic (sat stable, lin unstable)
+    sens = {r["label"]: r for r in cn["klo_quad_sensitivity_FASERnu200"]}
+    r_s15 = sens["ref_0.15_25_96x20x32_clamp"]
+    r_s08 = sens["ref_0.08_25_96x20x32_clamp"]
+    if abs(r_s08["sat_nue"] - r_s15["sat_nue"]) / r_s15["sat_nue"] >= 0.02:
+        raise AssertionError("Saturated yield unexpectedly unstable across k_lo 0.15 -> 0.08")
+    if abs(r_s08["lin_nue"] - r_s15["lin_nue"]) / r_s15["lin_nue"] <= 0.20:
+        raise AssertionError("Expected strong IR instability in linear yield across k_lo 0.15 -> 0.08")
+    r_nc15 = sens["ref_0.15_25_48x18x32_noclamp"]
+    if r_nc15["lin_nue"] >= 0.5 * r_s15["lin_nue"]:
+        raise AssertionError("Expected large clamp vs no-clamp shift in linear yield at k_lo=0.15")
+
     return {
         "fasernu200_mat_sat_nue": round(nuy["FASERnu200_matched_sat_pet"]["total_nue"], 4),
         "fasernu200_mat_sat_nutau": round(nuy["FASERnu200_matched_sat_pet"]["total_nutau"], 4),
+        "fasernu200_comb_7pt_min": round(min(ud["scale_7pt_comb_clip_nue"]), 2),
+        "fasernu200_comb_7pt_max": round(max(ud["scale_7pt_comb_clip_nue"]), 2),
         "fasernu200_hyb_sat_pet": round(y_pet, 4),
         "fasernu200_hyb_lin_pet": round(y_lin, 4),
+        "fasernu200_lin_96_k0p15": round(r_s15["lin_nue"], 2),
+        "fasernu200_lin_96_k0p08": round(r_s08["lin_nue"], 2),
         "fasernu200_hyb_z090": round(y_z90, 4),
         "fasernu200_hyb_delta": round(y_del, 4),
         "fasernu200_hyb_remnant": round(y_rem, 4),
@@ -621,11 +698,12 @@ def check_charm_and_neutrino(cn):
         "rpa_Pb208_y7p2_pt0p5": round(s_pb / s_p, 4),
         "flare3ab_mat_sat_nue": round(nuy["FLArE3ab_matched_sat_pet"]["total_nue"], 2),
         "flare3ab_mat_sat_nutau": round(nuy["FLArE3ab_matched_sat_pet"]["total_nutau"], 2),
+        "clip_lin_13p6": cc["13p6TeV_lin"],
     }
 
 
 def run_tamper_tests(analytic, rcbk, dglap, cn):
-    """Execute 24 real tamper mutation tests and confirm ALL 24 are rejected."""
+    """Execute 29 real tamper mutation tests and confirm ALL 29 are rejected."""
     tests = []
 
     def must_fail(name, fn):
@@ -715,6 +793,22 @@ def run_tamper_tests(analytic, rcbk, dglap, cn):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    # 25-29: Rev-1 invariant mutations
+    def m25():
+        a = copy.deepcopy(analytic); a["primary_source_audit"]["checked_by_calculation"][0]["m2_sum_PG_plus_Pq_2312"] = "0"; check_analytic_live(a)
+    def m26():
+        r = copy.deepcopy(rcbk); r["dilute_per_nucleon_dipole_ratios"]["NUC_Pb208_c1"]["analytic_y0_dilute"] = 1.0; check_rcbk(r)
+    def m27():
+        c = copy.deepcopy(cn); c["uncertainty_decomposition_FASERnu200"]["scale_7pt_comb_clip_nue"][4] *= 1.10; check_charm_and_neutrino(c)
+    def m28():
+        c = copy.deepcopy(cn)
+        for row in c["klo_quad_sensitivity_FASERnu200"]:
+            if row["label"] == "ref_0.08_25_96x20x32_clamp":
+                row["lin_nue"] = 300.0
+        check_charm_and_neutrino(c)
+    def m29():
+        d = copy.deepcopy(dglap); d["dglap_moment_split_R0p4_Q100"]["zr_Pq_z2_only_R0p4"]["split"]["mom_tot"] = 0.990; check_dglap(d)
+
     for nm, fn in [
         ("T01_gamma_s", m1), ("T02_v_c", m2), ("T03_MP_c_sub_factor4", m3),
         ("T04_ball_ellis_h00", m4), ("T05_PG2312_m1_zeroed", m5), ("T06_manual_hardcoded_bool", m6),
@@ -724,6 +818,9 @@ def run_tamper_tests(analytic, rcbk, dglap, cn):
         ("T16_zr_literal_mom", m16), ("T17_zr_suppression", m17), ("T18_k_nlo_proxy", m18),
         ("T19_additive_matching", m19), ("T20_nuclear_rpa_shadowing", m20), ("T21_remnant_12x_bug", m21),
         ("T22_neutrino_bin_sum", m22), ("T23_mc_hierarchy", m23), ("T24_manifest_sha256", m24),
+        ("T25_m2_singlet_17_4608", m25), ("T26_dilute_pb208_ratio", m26),
+        ("T27_complete_sum_7pt_scale", m27), ("T28_klo_lin_instability", m28),
+        ("T29_dglap_split_sum", m29),
     ]:
         must_fail(nm, fn)
 
@@ -768,7 +865,7 @@ def main():
     print(f"ANALYTIC_OK=True BACKEND={backend}")
     print(f"RCBK_OK=True GBW_ERR={s_bk['gbw_err']} GCI_FINE_PCT={s_bk['gci_fine_pct']}")
     print(f"DGLAP_ZR_OK=True MOM_LIN={s_dg['mom_lin']} MOM_ZRC={s_dg['mom_zrc_0p4']} MOM_LIT={s_dg['mom_lit_0p4']}")
-    print(f"CHARM_NU_OK=True FASERNU200_MATCHED_SAT_NUE={s_cn['fasernu200_mat_sat_nue']} NUTAU={s_cn['fasernu200_mat_sat_nutau']}")
+    print(f"CHARM_NU_OK=True FASERNU200_ADD_COMB_SAT_NUE={s_cn['fasernu200_mat_sat_nue']} NUTAU={s_cn['fasernu200_mat_sat_nutau']} COMB_7PT=[{s_cn['fasernu200_comb_7pt_min']},{s_cn['fasernu200_comb_7pt_max']}]")
     print(f"TAMPER_TESTS_REJECTED={rej}/{tot}")
     print("SUMMARY_JSON=" + json.dumps(summary, sort_keys=True))
 

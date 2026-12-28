@@ -1,5 +1,7 @@
 {
   "K_NLO_FO": 2.5,
+  "prescription_note": "Legacy JSON keys matched_* denote a heuristic additive subtraction model prescription max(0, K_NLO_FO * LO + hyb(F_dip) - LO_dip(xg_dip)), NOT a differential O(alpha_s^3) NLO matching. Known mismatches: constant K_NLO=2.5, k_lo=0.15 vs kT_grid[0]=0.08, k_hi=25.0 vs muF, positive-only F_dip clamping, and pointwise clipping. grids_100TeV_FCC_mb_GeV contains separate spectra only.",
+  "clip_counts": {"13p6TeV_sat": 0, "13p6TeV_lin": 141, "14TeV_sat": 0, "14TeV_lin": 142},
   "y_spec": [2.000000e+00, 2.500000e+00, 3.000000e+00, 3.500000e+00, 4.000000e+00, 4.500000e+00, 5.000000e+00, 5.500000e+00, 6.000000e+00, 6.500000e+00, 7.000000e+00, 7.200000e+00, 7.500000e+00, 7.800000e+00, 8.000000e+00, 8.200000e+00, 8.500000e+00, 8.750000e+00, 8.900000e+00, 9.100000e+00, 9.300000e+00, 9.500000e+00, 9.800000e+00],
   "pT_spec": [5.000000e-02, 1.500000e-01, 3.000000e-01, 5.000000e-01, 7.500000e-01, 1.000000e+00, 1.400000e+00, 1.900000e+00, 2.600000e+00, 3.500000e+00, 4.800000e+00, 6.500000e+00, 9.000000e+00],
   "E_edges": [1.000000e+02, 3.000000e+02, 6.000000e+02, 1.000000e+03, 1.500000e+03, 2.500000e+03, 4.000000e+03, 6.800000e+03],
@@ -481,11 +483,27 @@
     "scale_7pt_labels": ["0.5,0.5", "0.5,1.0", "1.0,0.5", "1.0,1.0", "1.0,2.0", "2.0,1.0", "2.0,2.0"],
     "scale_7pt_fo_nue": [2.90450821e+01, 4.51995894e+01, 1.53369608e+01, 2.41026493e+01, 6.43310866e+01, 1.52461002e+01, 4.06412815e+01],
     "scale_7pt_hyb_nue": [1.87672687e+01, 1.81621004e+01, 1.00314078e+01, 9.70216506e+00, 8.81198619e+00, 6.14331470e+00, 5.57989013e+00],
+    "scale_7pt_sub_nue": [1.77343961e+00, 7.65418854e+00, 9.55314178e-01, 4.09644421e+00, 1.16749313e+01, 2.59571426e+00, 7.38214162e+00],
+    "scale_7pt_comb_clip_nue": [4.60389112e+01, 5.57075013e+01, 2.44130544e+01, 2.97083702e+01, 6.14681415e+01, 1.87937006e+01, 3.88390300e+01],
+    "scale_7pt_comb_unclip_nue": [4.60389112e+01, 5.57075013e+01, 2.44130544e+01, 2.97083702e+01, 6.14681415e+01, 1.87937006e+01, 3.88390300e+01],
+    "scale_7pt_comb_nclip": [0, 0, 0, 0, 0, 0, 0],
     "mc_vals": [1.2700e+00, 1.3000e+00, 1.5000e+00, 1.7000e+00],
     "mc_fo_nue": [5.20061755e+01, 4.66595945e+01, 2.41026493e+01, 1.32677755e+01],
     "mc_hyb_nue": [2.30566626e+01, 2.04544548e+01, 9.70216506e+00, 4.96749486e+00],
     "ic_names": ["AAMQS_MV_e", "AAMQS_MV_g", "AAMQS_MV_hprime", "AAMQS_GBW_a", "AAMQS_MV_heavy_e", "AAMQS_MV_heavy_h", "NUC_W184_c1", "NUC_W184_c05", "NUC_Pb208_c1", "NUC_N14_c1"],
     "ic_hyb_nue": [1.62021435e+01, 1.64156554e+01, 1.42327008e+01, 1.49579052e+01, 9.70216506e+00, 9.74561112e+00, 3.74191398e+00, 5.61346656e+00, 3.64919607e+00, 6.15129620e+00],
     "ic_hyb_nutau": [6.94703236e-01, 7.03899960e-01, 6.08044011e-01, 6.42231034e-01, 4.15145393e-01, 4.17386405e-01, 1.57130817e-01, 2.37374730e-01, 1.53180176e-01, 2.60588269e-01]
-  }
+  },
+  "klo_quad_sensitivity_FASERnu200": [
+    {"label": "orig_0.15_25_20x12x24_clamp", "k_lo": 0.15, "k_hi": 25, "nk": 20, "nth": 12, "ny": 24, "clamp_F": true, "sat_nue": 9.7021651, "lin_nue": 313.02492, "lin_over_sat": 32.263409},
+    {"label": "ref_0.15_25_64x20x32_clamp", "k_lo": 0.15, "k_hi": 25, "nk": 64, "nth": 20, "ny": 32, "clamp_F": true, "sat_nue": 9.6999927, "lin_nue": 306.90996, "lin_over_sat": 31.640225},
+    {"label": "ref_0.15_25_96x20x32_clamp", "k_lo": 0.15, "k_hi": 25, "nk": 96, "nth": 20, "ny": 32, "clamp_F": true, "sat_nue": 9.6980866, "lin_nue": 298.62262, "lin_over_sat": 30.791911},
+    {"label": "ref_0.08_25_64x20x32_clamp", "k_lo": 0.08, "k_hi": 25, "nk": 64, "nth": 20, "ny": 32, "clamp_F": true, "sat_nue": 9.7012021, "lin_nue": 440.57518, "lin_over_sat": 45.414494},
+    {"label": "ref_0.08_25_96x20x32_clamp", "k_lo": 0.08, "k_hi": 25, "nk": 96, "nth": 20, "ny": 32, "clamp_F": true, "sat_nue": 9.7007651, "lin_nue": 461.5375, "lin_over_sat": 47.577433},
+    {"label": "ref_0.08_50_48x18x32_clamp", "k_lo": 0.08, "k_hi": 50, "nk": 48, "nth": 18, "ny": 32, "clamp_F": true, "sat_nue": 9.7319449, "lin_nue": 502.27531, "lin_over_sat": 51.61099},
+    {"label": "ref_0.25_25_48x18x32_clamp", "k_lo": 0.25, "k_hi": 25, "nk": 48, "nth": 18, "ny": 32, "clamp_F": true, "sat_nue": 9.6861396, "lin_nue": 232.41477, "lin_over_sat": 23.994571},
+    {"label": "ref_0.50_25_48x18x32_clamp", "k_lo": 0.5, "k_hi": 25, "nk": 48, "nth": 18, "ny": 32, "clamp_F": true, "sat_nue": 9.5264306, "lin_nue": 159.15437, "lin_over_sat": 16.70661},
+    {"label": "ref_0.15_25_48x18x32_noclamp", "k_lo": 0.15, "k_hi": 25, "nk": 48, "nth": 18, "ny": 32, "clamp_F": false, "sat_nue": 9.6952723, "lin_nue": 66.45517, "lin_over_sat": 6.8543892},
+    {"label": "ref_0.08_25_48x18x32_noclamp", "k_lo": 0.08, "k_hi": 25, "nk": 48, "nth": 18, "ny": 32, "clamp_F": false, "sat_nue": 9.7044655, "lin_nue": 229.4754, "lin_over_sat": 23.646372}
+  ]
 }

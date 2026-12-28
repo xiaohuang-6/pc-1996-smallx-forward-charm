@@ -100,18 +100,22 @@
     "checked_by_calculation": [
       {
         "source": "arXiv:2312.12993 Eqs. (3)-(6), (8)-(9) (PDF pp.3-4)",
-        "claim": "Gluon recombination kernel PG_2312 momentum moment: m1 (d/dlnQ^2 int dx xG) vs m2",
+        "claim": "Printed-equation discrepancy in PG_2312 and Pq_2312 moments (m1 as printed; extra power of z zeroes only PG m2 while leaving singlet m2 = 17/4608 != 0)",
         "m1_gain_minus_loss": "-1899/256",
         "m2_gain_minus_loss": "0",
+        "m2_singlet_Pq_2312": "17/4608",
+        "m2_sum_PG_plus_Pq_2312": "17/4608",
         "z_P_over_1mz_symmetric": true,
         "momentum_conserved_as_printed_eq3_eq5": false,
+        "total_momentum_conserved_with_extra_z": false,
         "discrepancy_detected": true
       },
       {
         "source": "hep-ph/9907330 Eqs. (19.a)-(19.b) & hep-ph/0406213 Table 1",
-        "claim": "Original Zhu-Ruan gluon kernel PG_9907 vs 2312.12993 Eq. (5)",
+        "claim": "Original Zhu-Ruan gluon kernel PG_9907 vs 2312.12993 Eq. (5) (printed-equation m1 and extra-z m2_sum)",
         "m1_gain_minus_loss": "-627/256",
         "m2_gain_minus_loss": "0",
+        "m2_sum_PG_plus_Pq_9907": "7/2304",
         "z_P_over_1mz_symmetric": true,
         "ratio_PG2312_to_PG9907_at_z_half": "141/77",
         "ratio_PG2312_to_PG9907_at_z_zero": "33/8",
@@ -149,6 +153,18 @@
         "continuity_err_mc": 5.271098971615262e-82,
         "continuity_err_mb": 2.635549485807631e-82,
         "continuous_ok": true
+      },
+      {
+        "source": "Model IC scaling (AAMQS_MV_heavy_e gamma = 1.099, sigma0_eff = sigma0_p / (c_A A^(1/3)))",
+        "claim": "Exact Y=0 dilute (r -> 0) per-nucleon dipole ratio equals (c_A A^(1/3))^(gamma - 1), NOT 1.0",
+        "gamma_heavy_e": 1.099,
+        "dilute_y0_ratios": {
+          "NUC_N14_c1": 1.090994,
+          "NUC_W184_c1": 1.187788,
+          "NUC_W184_c05": 1.109014,
+          "NUC_Pb208_c1": 1.192604
+        },
+        "pb208_equals_unity": false
       }
     ],
     "manual_reading_only": [

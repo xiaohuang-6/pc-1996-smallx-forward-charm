@@ -8,16 +8,16 @@
 
 ## 1. Scope and Novelty Statement
 
-This submission provides a reproducible, quantitatively controlled **partial result** on `PC-1996`. It directly executes the card's entry point — *matching a small-$x$ resummed charm cross section to fixed order in the far-forward LHC / FASER acceptance and comparing with fixed order* — and extends it to:
+This submission provides a reproducible, quantitatively controlled **partial result** on `PC-1996`. Following Revision 1, it combines a small-$x$ hybrid $gg^* \to c\bar{c}$ calculation with a fixed-order LO+$K$-factor proxy via a **heuristic additive subtraction model prescription** (not a differential $\mathcal{O}(\alpha_s^3)$ NLO matching) in the far-forward LHC / FASER acceptance at $\sqrt{s}=13.6, 14\text{ TeV}$, alongside separate spectra at $100\text{ TeV}$:
 
 1. Exact far-forward charm kinematics at $\sqrt{s} = 13.6$, $14$, and $100\text{ TeV}$ across LHCb, SND@LHC, FASER$\nu$, FASER electronic, and FLArE/FPF acceptances.
 2. Certified analytic small-$x$ asymptotics (`SymPy` + 80-dps `python-flint` Arb / `mpmath`) for the LO BFKL saddle, Airy traveling-wave subleading coefficient of Munier–Peschanski (`hep-ph/0310357`, Eq. (38), PDF p. 7), exact Combridge LO $gg/q\bar{q}\to c\bar{c}$, exact partial on-shell reduction of Silvetti–Bonvini (`arXiv:2211.10142`), and the Ball–Ellis (`hep-ph/0101199`) collinear-resummation triple-pole diagnostic in $h(\gamma_1, \gamma_2)$.
-3. A zero-dependency C++17 running-coupling Balitsky–Kovchegov (`rcBK`) and linear `rcBFKL` solver with smooth sub-cell half-plane clipping, monotone 2nd-order Richardson / GCI grid convergence ($p_{\mathrm{obs}} = 2.060$, $\mathrm{GCI}_{\mathrm{fine}} = 0.0758\%$), RK2-vs-RK4 verification ($2.894 \times 10^{-5}$), a 6th-order Hankel dipole-to-UGD transform benchmarked against the exact Gaussian GBW formula ($1.15 \times 10^{-5}$ max relative error for $k_T \le 3\text{ GeV}$), 15 proton and nuclear ($^{14}\text{N}$, $^{184}\text{W}$, $^{208}\text{Pb}$) runs using the AAMQS (`arXiv:1012.4408`) Tables 1 and 2 parameter sets, and a per-nucleon area normalization restoring $R_{pA}(k_T \gg Q_{sA}) \to 1$.
-4. An 18-run LO DGLAP + GLR-MQ + Zhu–Ruan evolution study built from `arXiv:2312.12993` Table VII (Param 2, $Q_0 = 1.3\text{ GeV}$), isolating both dynamical recombination suppression and a literal momentum-nonconservation discrepancy in the printed equations of `arXiv:2312.12993`.
-5. Additive small-$x$ + fixed-order matching of $d^2\sigma/(dy\,dp_T)$ at $13.6$, $14$, and $100\text{ TeV}$, full uncertainty decomposition (7-point scale, $m_c$, AAMQS IC/$\alpha_{\mathrm{fr}}$/VFNS, fragmentation hardness, nuclear $A$), and boosted semileptonic charm-decay neutrino spectra for FASER$\nu$ ($200$ and $9.5\text{ fb}^{-1}$), FASER electronic ($176.8\text{ fb}^{-1}$), SND@LHC ($250\text{ fb}^{-1}$), and FLArE/FPF ($3\text{ ab}^{-1}$, $14\text{ TeV}$), cross-checked independently in Python.
-6. A split primary-source audit (`checked_by_calculation` vs. `manual_reading_only`) with zero hardcoded verification booleans.
+3. A zero-dependency C++17 running-coupling Balitsky–Kovchegov (`rcBK`) and linear `rcBFKL` solver with smooth sub-cell half-plane clipping, monotone 2nd-order Richardson / GCI grid convergence ($p_{\mathrm{obs}} = 2.060$, $\mathrm{GCI}_{\mathrm{fine}} = 0.0758\%$), RK2-vs-RK4 verification ($2.894 \times 10^{-5}$ at $Y = 11.51$; $3.639 \times 10^{-5}$ max over all saved $Y$), a 6th-order Hankel dipole-to-UGD transform benchmarked against the exact Gaussian GBW formula ($1.15 \times 10^{-5}$ max relative error for $k_T \le 3\text{ GeV}$), and 15 proton and nuclear ($^{14}\text{N}$, $^{184}\text{W}$, $^{208}\text{Pb}$) runs using AAMQS (`arXiv:1012.4408`) Tables 1 and 2 parameters. With $\sigma_{0,\mathrm{eff}} = \sigma_{0,p}/(c_A A^{1/3})$ and fitted $\gamma = 1.099$, the $Y=0$ dilute ($r\to 0$) per-nucleon dipole ratio tends to $(c_A A^{1/3})^{\gamma-1}$ ($1.1926$ for $^{208}\text{Pb}$, **not** $1.0$), so nuclear $R_{pA}$ ratios and `sat/lin` ratios are restricted strictly to **model diagnostics**.
+4. An 18-run LO DGLAP + GLR-MQ + Zhu–Ruan evolution study built from `arXiv:2312.12993` Table VII (Param 2, $Q_0 = 1.3\text{ GeV}$), isolating the literal printed-equation momentum discrepancy in `arXiv:2312.12993` Eqs. (3)–(6) alongside a gluon-moment-zeroed ($m_2(P^{GG\to G}) = 0$, residual singlet $m_2(P^{GG\to q\bar q}) = +17/4608 \neq 0$) test kernel (`zrcorr_*`) and split-interval quadrature diagnostics (`dglap_moment_split_R0p4_Q100`).
+5. Heuristic additive combination $K_{\mathrm{NLO}}\sigma_{\mathrm{LO}} + \sigma_{\mathrm{hyb}} - \sigma_{\mathrm{LO,dip}}$ at $13.6$ and $14\text{ TeV}$ (legacy JSON keys `matched_*`; separate spectra only at $100\text{ TeV}$), full uncertainty decomposition including **7-point scale variation of the complete additive sum**, $m_c$, AAMQS IC/$\alpha_{\mathrm{fr}}$/VFNS, fragmentation hardness, nuclear $A$, $k_{\mathrm{lo}}$/$k_{\mathrm{hi}}$/quadrature/clamping sensitivity diagnostics, and boosted semileptonic charm-decay neutrino spectra for FASER$\nu$ ($200$ and $9.5\text{ fb}^{-1}$), FASER electronic ($176.8\text{ fb}^{-1}$), SND@LHC ($250\text{ fb}^{-1}$), and FLArE/FPF ($3\text{ ab}^{-1}$, $14\text{ TeV}$), cross-checked independently in Python.
+6. A split primary-source audit (`checked_by_calculation`: 6 items vs. `manual_reading_only`: 7 items) with zero hardcoded verification booleans.
 
-**Why `partial result`:** This work does not implement a full NNLO+NLL$_x$ Monte Carlo calculation with resummed NLO heavy-quark coefficient functions, does not perform a global PDF refit combining HERA, LHCb, and FASER/FPF data, and does not provide a first-principles theory of forward charm hadronization / beam-remnant color reconnection. Those components remain open.
+**Why `partial result`:** This work does not implement a differential $\mathcal{O}(\alpha_s^3)$ NLO+NLL$_x$ matching calculation with resummed NLO heavy-quark coefficient functions, does not establish a cutoff-independent unitarized linear benchmark for physical saturation ratios, does not derive a modified Zhu–Ruan evolution whose combined gluon and quark-singlet momentum moments vanish, does not perform a global PDF refit combining HERA, LHCb, and FASER/FPF data, and does not provide a first-principles theory of forward charm hadronization / beam-remnant color reconnection. Those components remain open.
 
 Prior-submission check on `OpenRSI-Foundation/physics-commons` (`--state all`): zero prior issues matched `PC-1996`, `2312.12993`, or proton–proton far-forward charm neutrino production (only unrelated issues shared the broad Snowmass reference `2211.11084`, and issue `#8016` treats `PC-11337`, $e+\mathrm{Au}$ DIS).
 
@@ -96,7 +96,7 @@ Evaluated at $Y = 11.512925$ ($x = 10^{-7}$, `AAMQS_MV_e` setup, $N(r_s) = 1 - e
 | `conv_fine` (200, 36, 0.025, RK4) | 3.294558 | 2.064829 | 0.25697 |
 | `conv_rk2` (150, 28, 0.05, RK2) | 3.288132 | 2.061544 | 0.25673 |
 
-Convergence is strictly monotone with $|Q_c - Q_m| / |Q_m - Q_f| = 0.026392 / 0.006331 = 4.169$, giving observed convergence order **$p_{\mathrm{obs}} = 2.060$**, Richardson-extrapolated value $Q_{s,1,\mathrm{Rich}}^2 = 3.296556\text{ GeV}^2$, **$\mathrm{GCI}_{\mathrm{med}} = 0.3166\%$**, **$\mathrm{GCI}_{\mathrm{fine}} = 0.0758\%$**, and RK2-vs-RK4 relative difference **$2.894 \times 10^{-5}$**.
+Convergence is strictly monotone with $|Q_c - Q_m| / |Q_m - Q_f| = 0.026392 / 0.006331 = 4.169$, giving observed convergence order **$p_{\mathrm{obs}} = 2.060$**, Richardson-extrapolated value $Q_{s,1,\mathrm{Rich}}^2 = 3.296556\text{ GeV}^2$, **$\mathrm{GCI}_{\mathrm{med}} = 0.3166\%$**, **$\mathrm{GCI}_{\mathrm{fine}} = 0.0758\%$**, and RK2-vs-RK4 relative difference **$2.894 \times 10^{-5}$** at $Y = 11.51$ (**$3.639 \times 10^{-5}$** max over all saved $Y$).
 
 For the dipole-to-UGD transform $\mathcal{F}_{\mathrm{dip}}(x, k_T^2) = \frac{N_c \sigma_0 k_T^2}{8\pi^2 \alpha_s(k_T^2)} \int_{-\infty}^{\infty} du\, J_0(k_T e^u)\, \frac{d^2 N}{du^2}$ (computed via 6th-order central finite differences and adaptive 16-point Gauss–Legendre panels), benchmarking against the exact analytical GBW transform $\mathcal{F}_{\mathrm{GBW}} = \frac{N_c \sigma_0}{4\pi^2 \alpha_s}\frac{k_T^4}{Q_s^2}e^{-k_T^2/Q_s^2}$ on $k_T \in \{0.2, 0.5, 1.0, 2.0, 3.0\}\text{ GeV}$ achieves maximum relative error **$1.151 \times 10^{-5}$**.
 
@@ -122,7 +122,7 @@ Using AAMQS (`arXiv:1012.4408`) Tables 1 and 2 parameters (PDF pp. 11 and 13):
 | `NUC_W184_c05` ($^{184}\text{W}$, $c_A=0.5$) | 10.3371 | 6.2837 | 0.2533 | — |
 | `NUC_Pb208_c1` ($^{208}\text{Pb}$, $c_A=1.0$) | 20.7288 | 12.6821 | 0.2398 | 36.1812 |
 
-At $x = 10^{-7}$, the baseline proton saturation scale $Q_{s,1}^2 = 3.880\text{ GeV}^2$ already exceeds $m_c^2 = 2.25\text{ GeV}^2$. Un-unitarized linear evolution drives `AAMQS_MV_heavy_e_LIN` to $Q_{s,1}^2 = 491\text{ GeV}^2$ with unphysical dipole values $N > 1$, causing wild negative oscillations in the Hankel transform ($\mathcal{F}_{\mathrm{dip,LIN}} \in [-1.94 \times 10^3, +2.67 \times 10^3]$ at $Y = 11.51$), whereas saturated `AAMQS_MV_heavy_e` remains strictly positive ($\mathcal{F}_{\mathrm{dip}} \in [3.12 \times 10^{-4}, 140.7]$). For fixed $\alpha_s = 0.2$, the measured speed $\lambda_{\mathrm{eff}}(11.51) = 0.7111$ matches the Munier–Peschanski finite-$Y$ fixed-coupling prediction $0.9327 - 3/(2\gamma_s Y) = 0.7246$ within $1.9\%$.
+At $x = 10^{-7}$, the baseline proton saturation scale $Q_{s,1}^2 = 3.880\text{ GeV}^2$ already exceeds $m_c^2 = 2.25\text{ GeV}^2$. Un-unitarized linear evolution drives `AAMQS_MV_heavy_e_LIN` to $Q_{s,1}^2 = 491\text{ GeV}^2$ with unphysical dipole values $N > 1$, causing wild negative oscillations in the Hankel transform ($\mathcal{F}_{\mathrm{dip,LIN}} \in [-1.94 \times 10^3, +2.67 \times 10^3]$ at $Y = 11.51$), whereas saturated `AAMQS_MV_heavy_e` remains strictly positive ($\mathcal{F}_{\mathrm{dip}} \in [3.12 \times 10^{-4}, 140.7]$). Because $\mathcal{F}_{\mathrm{dip,LIN}}$ oscillates strongly down to $k_T \to 0$, downstream `sat / lin` comparisons are model diagnostics only (Section 7.2). For fixed $\alpha_s = 0.2$, the measured speed $\lambda_{\mathrm{eff}}(11.51) = 0.7111$ matches the Munier–Peschanski finite-$Y$ fixed-coupling prediction $0.9327 - 3/(2\gamma_s Y) = 0.7246$ within $1.9\%$.
 
 ---
 
@@ -141,15 +141,30 @@ Using the Param 2 ($Q_0 = 1.3\text{ GeV}$) initial condition from `arXiv:2312.12
 | `zrcorr_fixedIC_R3.0` ($m_2 = 0$) | 0.999128 | 193.787 | 0.985 |
 | `zr_literal_eq3_6_R0p4` (literal printed) | **0.915918** | 27.181 | 0.138 |
 
-At fixed initial condition, uncompensated GLR-MQ (`-G^2`) violates momentum conservation by $-23.4\%$ at $R = 0.4\text{ GeV}^{-1}$ and requires a positivity clamp to avoid divergence. The momentum-conserving Zhu–Ruan kernel ($m_2 = 0$ scaling) preserves $\int dx\, x(\Sigma + G)$ to $0.24\%$ while suppressing $xg(10^{-7}, 10\text{ GeV})$ by $46.6\%$ at $R = 0.4\text{ GeV}^{-1}$ (and smoothly converging to linear DGLAP as $R \to 3\text{ GeV}^{-1}$). By contrast, integrating the literally printed `arXiv:2312.12993` Eqs. (3)–(6) loses **$-8.41\%$** of proton momentum by $Q = 100\text{ GeV}$, numerically confirming the symbolic moment audit in Section 8.
+At fixed initial condition, uncompensated GLR-MQ (`-G^2`) violates momentum conservation by $-23.4\%$ at $R = 0.4\text{ GeV}^{-1}$ and requires a positivity clamp to avoid divergence. Integrating the literally printed `arXiv:2312.12993` Eqs. (3)–(6) (`zr_literal_eq3_6_R0p4`) loses **$-8.41\%$** of proton momentum by $Q = 100\text{ GeV}$ (`0.915918`, or `0.914145` with split-interval quadrature below), numerically illustrating the printed-equation discrepancy found symbolically in Section 8.1.
+
+**Important Revision-1 clarification on `zrcorr_*` (non-zero singlet moment $17/4608$):** Our momentum-conservation finding is **strictly limited to the discrepancy in the literally printed equations** of `arXiv:2312.12993` Eqs. (3)–(6), (8)–(9) (and `hep-ph/9907330` / `hep-ph/0102025`). The legacy `zrcorr_fixedIC_*` runs (multiplying *both* $P^{GG\to G}$ and $P^{GG\to q\bar q}$ by an extra factor of $z = x/(2x_1)$) are **not** an exact momentum-conserving evolution: the extra power of $z$ zeroes only the gluon moment $m_2(P^{GG\to G}) = 0$ while leaving a nonzero quark-singlet moment $m_2(P^{GG\to q\bar q}) = +17/4608$ in the convention of Section 8.1 (sum $0 + 17/4608 = +17/4608 \neq 0$). Moreover, the unsplit trapezoidal rule in `evolve_dglap` jumped across the sign flip at $x_1 = x$, creating a spurious $+0.0033$ upward drift (`1.002403` at $R=0.4$). Separating the gluon and singlet terms and splitting the $y_1$ integral at $y_1 = y$ (`dglap_moment_split_R0p4_Q100` in `data/dglap_zr_evolution.json`, $R = 0.4\text{ GeV}^{-1}$, $Q = 100\text{ GeV}$) resolves both effects cleanly:
+
+| Diagnostic Run ($R = 0.4\text{ GeV}^{-1}$, $Q = 100\text{ GeV}$) | Unsplit $M_{\mathrm{tot}}$ | Split $\int x\Sigma$ | Split $\int xG$ | Split $M_{\mathrm{tot}}$ | $\Delta M_{\mathrm{tot}}$ vs. `lin` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `linear_R3p0` | 0.999064 | 0.570858 | 0.428206 | 0.999064 | 0.000000 |
+| `zr_PG_z2_only_R0p4` ($m_2(P_G)=0$, $P_q=0$) | 1.002261 | 0.570830 | 0.428127 | 0.998957 | $-0.000107$ |
+| `zr_Pq_z2_only_R0p4` ($P_G=0$, $m_2(P_q)=+17/4608$) | 0.999216 | 0.570954 | 0.428240 | 0.999194 | $+0.000130$ |
+| `zrcorr_both_z2_R0p4` (legacy `zrcorr_*`) | 1.002403 | 0.570918 | 0.428159 | 0.999077 | $+0.000013$ |
+| `zr_literal_z_R0p4` (literal Eqs. (3)–(6)) | 0.915918 | 0.550178 | 0.363967 | 0.914145 | $-0.084919$ |
+| `zr_PG_minus_Pq_z2_R0p4` (diagnostic cancellation) | 1.002260 | 0.570890 | 0.428067 | 0.998957 | $-0.000107$ |
+
+Thus `zr_Pq_z2_only_R0p4` isolates the positive $+0.000130$ singlet momentum excess caused by $m_2(P^{GG\to q\bar q}) = +17/4608$, while `zrcorr_both_z2_R0p4` appears close to `linear_R3p0` (`+0.000013`) only through an accidental near-cancellation against the $-0.000107$ residual discretization drift of `zr_PG_z2_only_R0p4`. We do not claim a first-principles modified conserving Zhu–Ruan evolution in this partial result.
 
 ---
 
-## 6. Matched Far-Forward Charm Cross Sections and Nuclear Shadowing
+## 6. Heuristic Additive Combination Model Prescription, Model Diagnostics, and Separate 100 TeV Spectra
 
-We combine the collinear fixed-order charm calculation (LO Combridge $gg + q\bar{q}$ with `K_NLO_FO = 2.5`, matching the high-energy $K$-factor scale of `arXiv:2306.01578`) and the hybrid $k_T$-factorization cross section (using exact `arXiv:2211.10142` partial on-shell $gg^* \to c\bar{c}$ folded with $\mathcal{F}_{\mathrm{dip}}(x_2, k_T^2)$ and DGLAP $x_1 g(x_1, \mu_F)$) via additive double-counting subtraction:
-$$\frac{d^2\sigma_{\mathrm{matched}}}{dy\,dp_T} = \max\!\left(0,\; K_{\mathrm{NLO}}\frac{d^2\sigma_{\mathrm{LO}}}{dy\,dp_T} + \frac{d^2\sigma_{\mathrm{hyb}}(\mathcal{F}_{\mathrm{dip}})}{dy\,dp_T} - \frac{d^2\sigma_{\mathrm{LO,dip}}(xg_{\mathrm{dip}})}{dy\,dp_T}\right),$$
-where $xg_{\mathrm{dip}}(x_2, \mu_F) = \int^{\mu_F^2} \frac{dk_T^2}{k_T^2}\,\mathcal{F}_{\mathrm{dip}}(x_2, k_T^2)$ subtracts the exact collinear overlap of the dipole gluon density.
+We combine the collinear fixed-order charm proxy (LO Combridge $gg + q\bar{q}$ with constant `K_NLO_FO = 2.5`, roughly reflecting the scale of high-energy $K$-factors in `arXiv:2306.01578`) and the hybrid $k_T$-factorization cross section (using `arXiv:2211.10142` partial on-shell $gg^* \to c\bar{c}$ folded with $\mathcal{F}_{\mathrm{dip}}(x_2, k_T^2)$ and DGLAP $x_1 g(x_1, \mu_F)$) at $\sqrt{s} = 13.6$ and $14\text{ TeV}$ via a **heuristic additive subtraction model prescription** (legacy JSON keys `matched_*`):
+$$\frac{d^2\sigma_{\mathrm{comb}}}{dy\,dp_T} = \max\!\left(0,\; K_{\mathrm{NLO}}\frac{d^2\sigma_{\mathrm{LO}}}{dy\,dp_T} + \frac{d^2\sigma_{\mathrm{hyb}}(\mathcal{F}_{\mathrm{dip}})}{dy\,dp_T} - \frac{d^2\sigma_{\mathrm{LO,dip}}(xg_{\mathrm{dip}})}{dy\,dp_T}\right),$$
+where $xg_{\mathrm{dip}}(x_2, \mu_F) = \int_{0.08\text{ GeV}}^{\mu_F} \frac{dk_T^2}{k_T^2}\,\max(0, \mathcal{F}_{\mathrm{dip}}(x_2, k_T^2))$.
+
+**Explicit withdrawal of exact-overlap and NLO-matching claims (Revision 1):** This formula is strictly a **phenomenological model prescription**, *not* a differential NLO matching through $\mathcal{O}(\alpha_s^3)$. Specifically: (i) the fixed-order term is a constant $K_{\mathrm{NLO}}=2.5$ times LO rather than a differential NLO $gg \to c\bar{c}g$ calculation; (ii) the hybrid integral spans $k_T \in [0.15, 25.0]\text{ GeV}$ (with $\mu_R = m_{3T}$ and off-shell kinematics $Q^2, z_1, z_2, \xi_1$), whereas $xg_{\mathrm{dip}}$ integrates from `kT_grid[0] = 0.08 GeV` up to $\mu_F$ using on-shell LO kinematics $\hat{s}$; (iii) negative values of $\mathcal{F}_{\mathrm{dip}}$ and $\mathcal{M}_{\mathrm{hyb}}^2$ are clamped to zero before integration; and (iv) pointwise `max(0, ...)` clipping is applied before detector integration (saturated clip counts: **`0`** at $13.6\text{ TeV}$ and **`0`** at $14\text{ TeV}$; un-unitarized linear clip counts: **`141`** at $13.6\text{ TeV}$ and **`142`** at $14\text{ TeV}$). In fact, at $(\mu_R, \mu_F) = (1.0, 2.0)\,m_{3T}$ in Section 7.2, `sub_lo_dip` exceeds `hyb_rcbk` ($11.67$ vs. $8.81\,\nu_e$), confirming non-canceling scale and cutoff dependence in the model prescription.
 
 ### 6.1 Integrated Single-Charm Cross Sections at $\sqrt{s} = 13.6\text{ TeV}$ (mb)
 
@@ -158,19 +173,21 @@ where $xg_{\mathrm{dip}}(x_2, \mu_F) = \int^{\mu_F^2} \frac{dk_T^2}{k_T^2}\,\mat
 | `lo_collinear` | 0.1732 | 0.0303 | 0.00276 | 0.2598 |
 | `fo_nlo_proxy` ($K = 2.5$) | 0.4329 | 0.0758 | 0.00689 | 0.6495 |
 | `hyb_rcbk_heavy_e` (sat., no $K$) | 0.3576 | 0.0637 | 0.00349 | 0.5304 |
-| `hyb_rcbfkl_heavy_e` (linear, no $K$) | 1.4975 | 0.4247 | 0.11272 | 3.7260 |
+| `hyb_rcbfkl_heavy_e` (linear, no $K$, IR/quad-sensitive) | 1.4975 | 0.4247 | 0.11272 | 3.7260 |
 | `sub_lo_dip_heavy_e` | 0.1538 | 0.0257 | 0.00150 | 0.2222 |
-| **`matched_sat_heavy_e`** | **0.6367** | **0.1138** | **0.00888** | **0.9577** |
+| **`matched_sat_heavy_e`** (additive model comb.) | **0.6367** | **0.1138** | **0.00888** | **0.9577** |
 | `hyb_rcbk_W184` (per nucleon) | 0.2051 | 0.0329 | 0.00134 | 0.2843 |
 | `hyb_rcbk_Pb208` (per nucleon) | 0.2020 | 0.0323 | 0.00131 | 0.2796 |
 
 Key diagnostic at $(y = 7.2, p_T = 0.5\text{ GeV})$:
-- **Saturated matching:** `fo_nlo_proxy = 7.106e-3`, `hyb_rcbk_heavy_e = 4.975e-3`, `sub_lo_dip_heavy_e = 2.009e-3` $\Rightarrow$ `matched_sat_heavy_e = 1.007e-2 mb/GeV` ($+41.7\%$ over fixed-order proxy).
-- **Linear breakdown:** `hyb_rcbfkl_heavy_e = 1.923e-1` vs. `sub_lo_dip_lin_heavy_e = 3.625e-1` $\Rightarrow$ `matched_lin_heavy_e = 0.000`. Because un-unitarized linear evolution oscillates negative in $\mathcal{F}_{\mathrm{dip}}$ (omitted when clamping $\mathcal{F}_2 \le 0$ in the hybrid channel) while positive spikes dominate $xg_{\mathrm{dip}}$, additive matching collapses unless nonlinear saturation restores unitarity.
+- **Saturated additive combination:** `fo_nlo_proxy = 7.106e-3`, `hyb_rcbk_heavy_e = 4.975e-3`, `sub_lo_dip_heavy_e = 2.009e-3` $\Rightarrow$ `matched_sat_heavy_e = 1.007e-2 mb/GeV` ($+41.7\%$ over fixed-order proxy; zero clipped points across the $13.6$ and $14\text{ TeV}$ saturated grids).
+- **Linear breakdown:** `hyb_rcbfkl_heavy_e = 1.923e-1` vs. `sub_lo_dip_lin_heavy_e = 3.625e-1` $\Rightarrow$ `matched_lin_heavy_e = 0.000` (141 clipped points at $13.6\text{ TeV}$, 142 at $14\text{ TeV}$). Because un-unitarized linear evolution oscillates negative in $\mathcal{F}_{\mathrm{dip}}$ (clamped in the hybrid channel) while positive spikes dominate $xg_{\mathrm{dip}}$, the additive model prescription breaks down for linear `rcBFKL`.
 
-### 6.2 Per-Nucleon Nuclear Shadowing $R_{pA} = \sigma_{\mathrm{hyb}}(pA) / \sigma_{\mathrm{hyb}}(pp)$ ($\sqrt{s} = 13.6\text{ TeV}$)
+### 6.2 Per-Nucleon Nuclear Ratios $R_{pA} = \sigma_{\mathrm{hyb}}(pA) / \sigma_{\mathrm{hyb}}(pp)$ — Model Diagnostics ($\sqrt{s} = 13.6\text{ TeV}$)
 
-With $\sigma_{0,\mathrm{eff}} = \sigma_{0,p}/(c_A A^{1/3})$, $R_{pA} \to 1$ in the dilute limit while displaying genuine saturation shadowing at small $x_2$ and low $p_T$:
+With $\sigma_{0,\mathrm{eff}} = \sigma_{0,p}/(c_A A^{1/3})$ and fitted `AAMQS_MV_heavy_e` exponent $\gamma = 1.099 \neq 1$, we **withdraw** the earlier statement that this area scaling guarantees $R_{pA} \to 1.000$ in the dilute limit. Analytically, at $Y = 0$ and $r \to 0$:
+$$\lim_{r\to 0}\frac{\sigma_{0,\mathrm{eff}} N_A(r, Y=0)}{\sigma_{0,p} N_p(r, Y=0)} = (c_A A^{1/3})^{\gamma - 1},$$
+which evaluates to **`1.192604`** for $^{208}\text{Pb}$ ($c_A=1$; verified numerically as `1.192604` at $r=10^{-4}\text{ GeV}^{-1}$), **`1.187788`** for $^{184}\text{W}$ ($c_A=1$), **`1.109014`** for $^{184}\text{W}$ ($c_A=0.5$), and **`1.090994`** for $^{14}\text{N}$ ($c_A=1$). Moreover, rcBK evolution alters the small-$r$ anomalous dimension so that by $Y = 11.51$ ($r = 10^{-7}\text{ GeV}^{-1}$), the per-nucleon dipole ratios fall below unity (`0.8076` for $^{208}\text{Pb}$, `0.8116` for $^{184}\text{W}$, `0.8825` for $^{184}\text{W}$ $c_A=0.5$, `0.9003` for $^{14}\text{N}$; `data/rcbk_evolution.json`). Accordingly, the $R_{pA}$ table below is strictly a **model diagnostic**:
 
 | $(y, p_T\text{ [GeV]})$ | $^{14}\text{N}/p$ | $^{184}\text{W}/p$ | $^{208}\text{Pb}/p$ |
 | --- | ---: | ---: | ---: |
@@ -180,9 +197,11 @@ With $\sigma_{0,\mathrm{eff}} = \sigma_{0,p}/(c_A A^{1/3})$, $R_{pA} \to 1$ in t
 | (7.2, 3.5) | 0.7034 | 0.4679 | 0.4580 |
 | (8.0, 0.5) | 0.6116 | 0.3604 | 0.3509 |
 
-### 6.3 Extreme Small-$x$ Reach at FCC-hh ($\sqrt{s} = 100\text{ TeV}$, $p_T = 1.5\text{ GeV}$)
+### 6.3 Separate Spectra at FCC-hh ($\sqrt{s} = 100\text{ TeV}$, $p_T = 1.5\text{ GeV}$)
 
-| $y$ | LO (mb/GeV) | `hyb_rcbk` (mb/GeV) | `hyb_rcbfkl` (mb/GeV) | sat / lin | $^{208}\text{Pb}/p$ |
+*(Note: `grids_100TeV_FCC_mb_GeV` computes only separate spectra below — no subtraction term or combined cross section is constructed at $100\text{ TeV}$. The `sat / lin` and $^{208}\text{Pb}/p$ columns are model diagnostics only.)*
+
+| $y$ | LO (mb/GeV) | `hyb_rcbk` (mb/GeV) | `hyb_rcbfkl` (mb/GeV) | sat / lin (diag.) | $^{208}\text{Pb}/p$ (diag.) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 6.0 | $4.277 \times 10^{-2}$ | $7.712 \times 10^{-2}$ | $5.889 \times 10^{0}$ | 0.0131 | 0.3421 |
 | 7.0 | $3.362 \times 10^{-2}$ | $6.213 \times 10^{-2}$ | $8.887 \times 10^{0}$ | 0.0070 | 0.3247 |
@@ -212,16 +231,45 @@ Charm quarks are fragmented collinearly (Peterson $\epsilon = 0.035$ baseline, $
 | SND@LHC ($250\text{ fb}^{-1}$, $7.2 < \eta < 8.7$): `matched_sat_pet` / `fo_pet` | 319.20 / 245.94 | 13.81 / 10.85 |
 | FLArE/FPF ($3\text{ ab}^{-1}$, $14\text{ TeV}$, $\eta > 7.82$): `matched_sat_pet` / `fo_pet` | 1396.55 / 1108.11 | 69.21 / 56.76 |
 
-### 7.2 Uncertainty Decomposition (FASER$\nu$ $200\text{ fb}^{-1}$, $\nu_e$ Yield)
+### 7.2 Uncertainty Decomposition and Model Diagnostics (FASER$\nu$ $200\text{ fb}^{-1}$, $\nu_e$ Yield)
 
-| Source | Fixed-Order Proxy (`fo_pet`) | Hybrid `rcBK` (`MV_heavy_e`) | Spread Ratio |
-| --- | --- | --- | ---: |
-| 7-point scale $(\mu_R, \mu_F) \in \{0.5, 1, 2\}$ | $[15.25, 64.33]$ (central $24.10$) | $[5.58, 18.77]$ (central $9.70$) | 4.22× (FO) / 3.36× (hyb) |
-| Charm mass $m_c \in [1.27, 1.70]\text{ GeV}$ | $[13.27, 52.01]$ | $[4.97, 23.06]$ | 3.92× (FO) / 4.64× (hyb) |
-| AAMQS proton IC (6 HERA fits) | — | $[9.70, 16.42]$ | 1.69× |
-| Fragmentation ($\epsilon = 0.035$ to $z = 1.08$) | $[24.10, 56.83]$ (to $z=1$) | $[9.70, 29.39]$ | 3.03× (hyb) |
-| Nuclear target (`Pb208`, `W184`, `W184 c=0.5`, `N14`) | — | `3.65, 3.74, 5.61, 6.15` | up to 2.66× suppression |
-| **Nonlinear saturation** (`sat / lin`) | — | `9.70 / 313.02` (`heavy_e`), `16.20 / 2675.25` (`MV_e`) | **32.3× / 165.1×** |
+| Source | Fixed-Order Proxy (`fo_pet`) | Hybrid `rcBK` (`MV_heavy_e`) | Additive Comb. (`matched_sat_pet`) | Spread Ratio |
+| --- | --- | --- | --- | ---: |
+| 7-point scale $(\mu_R, \mu_F) \in \{0.5, 1, 2\}$ | $[15.25, 64.33]$ (central $24.10$) | $[5.58, 18.77]$ (central $9.70$) | $[18.79, 61.47]$ (central $29.71$, `n_clip=0`) | 4.22× (FO) / 3.36× (hyb) / 3.27× (comb) |
+| Charm mass $m_c \in [1.27, 1.70]\text{ GeV}$ | $[13.27, 52.01]$ | $[4.97, 23.06]$ | — | 3.92× (FO) / 4.64× (hyb) |
+| AAMQS proton IC (6 HERA fits) | — | $[9.70, 16.42]$ | — | 1.69× |
+| Fragmentation ($\epsilon = 0.035$ to $z = 1.08$) | $[24.10, 56.83]$ (to $z=1$) | $[9.70, 29.39]$ | — | 3.03× (hyb) |
+| Nuclear target (`Pb208`, `W184`, `W184 c=0.5`, `N14`, diag.) | — | `3.65, 3.74, 5.61, 6.15` | — | up to 2.66× (diag.) |
+| `sat / lin` (**model diagnostic only**) | — | `9.70 / 313.02` (`heavy_e`), `16.20 / 2675.25` (`MV_e`) | — | **32.3× / 165.1×** (IR/quad-sensitive!) |
+
+**Complete-sum 7-point scale breakdown** (`data/charm_and_neutrino.json`, `n_clip = 0` at every scale point so clipped and unclipped sums coincide):
+
+| $(\mu_R, \mu_F)/m_{3T}$ | `fo_pet` | `hyb_sat` | `sub_lo_dip` | Complete Sum `comb` | `n_clip` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| (0.5, 0.5) | 29.05 | 18.77 | 1.77 | 46.04 | 0 |
+| (0.5, 1.0) | 45.20 | 18.16 | 7.65 | 55.71 | 0 |
+| (1.0, 0.5) | 15.34 | 10.03 | 0.96 | 24.41 | 0 |
+| (1.0, 1.0) | 24.10 | 9.70 | 4.10 | 29.71 | 0 |
+| (1.0, 2.0) | 64.33 | 8.81 | 11.67 | 61.47 | 0 |
+| (2.0, 1.0) | 15.25 | 6.14 | 2.60 | 18.79 | 0 |
+| (2.0, 2.0) | 40.64 | 5.58 | 7.38 | 38.84 | 0 |
+
+**IR cutoff, upper cutoff, quadrature, and clamping sensitivity (`klo_quad_sensitivity_FASERnu200`):** Saturated `hyb_rcbk_heavy_e` is stable to $<0.4\%$ across $k_{\mathrm{lo}} \in [0.08, 0.25]\text{ GeV}$ and $k_{\mathrm{hi}} \in [25, 50]\text{ GeV}$, whereas un-unitarized linear `hyb_rcbfkl_heavy_e` swings by over $7.5\times$ (`66.46` to `502.28`), confirming that all `sat / lin` ratios are **model diagnostics** rather than stable physical baselines:
+
+| Config (`k_lo`, `k_hi`, `nk×nth×ny`, clamp $\mathcal{F}_{\mathrm{dip}}$) | `sat_nue` | `lin_nue` | `lin / sat` (diag.) |
+| --- | ---: | ---: | ---: |
+| `0.15, 25, 20×12×24, clamp` (default grid) | 9.7022 | 313.02 | 32.26 |
+| `0.15, 25, 64×20×32, clamp` | 9.7000 | 306.91 | 31.64 |
+| `0.15, 25, 96×20×32, clamp` | 9.6981 | 298.62 | 30.79 |
+| `0.08, 25, 64×20×32, clamp` | 9.7012 | 440.58 | 45.41 |
+| `0.08, 25, 96×20×32, clamp` | 9.7008 | 461.54 | 47.58 |
+| `0.08, 50, 48×18×32, clamp` | 9.7319 | 502.28 | 51.61 |
+| `0.25, 25, 48×18×32, clamp` | 9.6861 | 232.41 | 23.99 |
+| `0.50, 25, 48×18×32, clamp` | 9.5264 | 159.15 | 16.71 |
+| `0.15, 25, 48×18×32, noclamp` | 9.6953 | 66.46 | 6.85 |
+| `0.08, 25, 48×18×32, noclamp` | 9.7045 | 229.48 | 23.65 |
+
+*(At refined quadrature `nk=96`, moving `k_lo` from `0.15` to `0.08 GeV` shifts `lin_nue` from `298.62` to `461.54`, consistent with the reviewer's `299 -> 454` check, while `sat_nue` shifts by only `+0.028%`.)*
 
 ### 7.3 Honest Comparison to LHCb and FASER Measurements / Published Predictions
 
@@ -234,13 +282,14 @@ Charm quarks are fragmented collinearly (Peterson $\epsilon = 0.035$ baseline, $
 
 Every audit item is strictly categorized into `checked_by_calculation` (recomputed dynamically in `analytic_audit.py` and `verify.py`) or `manual_reading_only` (no hardcoded booleans). Only PDF-printed equation/table numbers are cited.
 
-### 8.1 `checked_by_calculation` (5 Symbolic/Numerical Findings)
+### 8.1 `checked_by_calculation` (6 Symbolic/Numerical Findings)
 
-1. **`arXiv:2312.12993` Eqs. (3)–(6), (8)–(9) (PDF pp. 3–4):** With $z = x/(2x_1) \in [0, 1]$, $z f(z)/(1-z)$ is symmetric under $z \leftrightarrow 1-z$, so the $m_2$ moment vanishes (`0`) while the actual printed momentum moment $m_1$ (`d/dlnQ^2 int dx xG`) for $P^{GG\to G}$ equals **`-1899/256` $\ne 0$**. Confirmed numerically by `-8.41%` momentum loss in `zr_literal_eq3_6_R0p4` vs. `+0.24%` in corrected `zrcorr_fixedIC_R0.4`.
-2. **`hep-ph/9907330` Eqs. (19.a)–(19.b) & `hep-ph/0406213` Table 1 vs. `arXiv:2312.12993` Eq. (5):** Original Zhu–Ruan $P^{GG\to G}$ also satisfies $m_2 = 0$ with $m_1 = -627/256 \ne 0$, and differs functionally from `arXiv:2312.12993` Eq. (5) (ratio `141/77` at $z = 1/2$, `33/8` as $z \to 0$).
+1. **`arXiv:2312.12993` Eqs. (3)–(6), (8)–(9) (PDF pp. 3–4) — printed-equation discrepancy only:** With $z = x/(2x_1) \in [0, 1]$, $z f(z)/(1-z)$ is symmetric under $z \leftrightarrow 1-z$, so for $P^{GG\to G}$ the $m_2$ moment vanishes (`0`) while the literally printed momentum moment $m_1$ (`d/dlnQ^2 int dx xG`) equals **`-1899/256` $\ne 0$**. Adding an extra factor of $z$ (`zrcorr_*`) zeroes only $m_2(P^{GG\to G}) = 0$ and leaves a nonzero quark-singlet moment $m_2(P^{GG\to q\bar q}) = +17/4608$ (sum $0 + 17/4608 = 17/4608 \ne 0$). Numerically, literal Eqs. (3)–(6) lose $-8.41\%$ momentum (`0.915918`; `-8.59%` / `0.914145` with split-interval quadrature), whereas `zr_Pq_z2_only_R0p4` shows $+0.000130$ excess over `linear_R3p0` (`0.999194` vs. `0.999064`, Section 5).
+2. **`hep-ph/9907330` Eqs. (19.a)–(19.b) & `hep-ph/0406213` Table 1 vs. `arXiv:2312.12993` Eq. (5):** Original Zhu–Ruan $P^{GG\to G}$ also satisfies $m_2 = 0$ with $m_1 = -627/256 \ne 0$ (and extra-$z$ gluon+singlet sum $m_2(P_G) + m_2(P_q) = 7/2304 \ne 0$), and differs functionally from `arXiv:2312.12993` Eq. (5) (ratio `141/77` at $z = 1/2$, `33/8` as $z \to 0$).
 3. **`arXiv:2312.12993` Eq. (6) vs. `hep-ph/9907330` Eq. (19.d) vs. `hep-ph/0102025` Eq. (`coef`):** Three-way polynomial mismatch in $P^{GG\to q\bar{q}}$: $(34z^2-51z+38)/192$ vs. $(14z^2-21z+18)/96$ vs. $(14z^2-3z+18)/96$ (`2312/9907 = 21/22` at $z=1/2$); none of the separate moments $m_0, m_1, m_2$ vanish (`2312`: `-101/768`, `-23/2304`, `17/4608`; `9907`: `-17/128`, `-13/1152`, `7/2304`; `0102`: $m_1 = -13/1152$, $m_2 = 25/2304$).
 4. **`arXiv:2312.12993` Table VII (PDF p. 20), $R = 0.6\text{ GeV}^{-1}$:** Valence polynomial $1 + 232.987381 x - 238.165353 x^2$ crosses zero at $x = 0.982532$ and becomes negative (`-1.768355` at $x = 0.99$).
 5. **`arXiv:1012.4408` Eqs. (2.9)–(2.12) (PDF pp. 6–7):** 1-loop VFNS matching ($\alpha_s(m_Z) = 0.118$) gives $\Lambda_5 = 0.08783$, $\Lambda_4 = 0.11967$, $\Lambda_3 = 0.14256\text{ GeV}$ with continuity errors $5.27 \times 10^{-82}$ at $m_c$ and $2.64 \times 10^{-82}$ at $m_b$.
+6. **Model nuclear IC scaling (`AAMQS_MV_heavy_e`, $\gamma = 1.099$, $\sigma_{0,\mathrm{eff}} = \sigma_{0,p}/(c_A A^{1/3})$):** Exact $Y=0$ dilute ($r\to 0$) per-nucleon dipole ratio equals $(c_A A^{1/3})^{\gamma - 1}$, i.e., `1.192604` ($^{208}\text{Pb}$), `1.187788` ($^{184}\text{W}$, $c_A=1$), `1.109014` ($^{184}\text{W}$, $c_A=0.5$), and `1.090994` ($^{14}\text{N}$), **not** $1.000$.
 
 ### 8.2 `manual_reading_only` (7 Items)
 
@@ -256,9 +305,9 @@ Every audit item is strictly categorized into `checked_by_calculation` (recomput
 
 ## 9. Limitations and Open Parts
 
-1. **LO collinear PDF and constant $K$-factor proxy:** The collinear baseline uses `arXiv:2312.12993` Table VII LO Param 2 PDFs with constant $K_{\mathrm{NLO}} = 2.5$ rather than full NLO/NNLO POWHEG/FONLL matrix elements with NNPDF3.1sx+LHCb PDFs.
-2. **Linear `rcBFKL` matching breakdown:** As demonstrated quantitatively in Section 6.1, un-unitarized linear evolution cannot be consistently additively matched via $\mathcal{F}_{\mathrm{dip}}$ without unitarization or an alternative momentum-space subtraction scheme.
-3. **GLR-MQ positivity clamp:** At $R = 0.4\text{ GeV}^{-1}$, uncompensated $-G^2$ drives $xG$ negative unless clamped; the momentum-conserving Zhu–Ruan evolution does not require clamping.
+1. **Heuristic additive prescription (no differential $\mathcal{O}(\alpha_s^3)$ NLO matching):** The collinear baseline uses `arXiv:2312.12993` Table VII LO Param 2 PDFs with constant $K_{\mathrm{NLO}} = 2.5$ rather than differential NLO/NNLO POWHEG/FONLL matrix elements through $\mathcal{O}(\alpha_s^3)$, and `sub_lo_dip` uses different $k_T$ integration limits (`[0.08, muF]`) and on-shell kinematics than `hyb_rcbk` (`[0.15, 25.0]`). Section 6.3 reports separate spectra only at $100\text{ TeV}$.
+2. **Unstable linear `rcBFKL` baseline and nuclear dilute scaling (model diagnostics only):** Un-unitarized linear evolution cannot define a cutoff-independent physical baseline (`lin_nue` shifts `298.62 -> 461.54` across $k_{\mathrm{lo}}=0.15\to 0.08\text{ GeV}$ at `nk=96`, `66.46` unclamped, `502.28` at $k_{\mathrm{hi}}=50$) and breaks additive combination (`141` / `142` clipped points at $13.6$ / $14\text{ TeV}$). Nuclear area scaling gives $(c_A A^{1/3})^{\gamma-1} = 1.1926$ for $^{208}\text{Pb}$ at $Y=0, r\to 0$ (not $1.0$).
+3. **Printed-equation conservation scope & GLR-MQ positivity clamp:** The Zhu–Ruan conservation finding is restricted to the literally printed equations of `arXiv:2312.12993` (and `9907330`/`0102025`); the legacy `zrcorr_*` test kernel carries a residual singlet moment $m_2(P^{GG\to q\bar q}) = +17/4608 \neq 0$. At $R = 0.4\text{ GeV}^{-1}$, uncompensated GLR-MQ `-G^2` drives $xG$ negative unless clamped.
 4. **Simplified forward hadronization & detector response:** Collinear Peterson/delta fragmentation with fixed $p_{T,H} = p_{T,c}$ omits color reconnection, intrinsic charm, and full detector reconstruction efficiencies/backgrounds (notably relevant to the $5.5\sigma$ `2604.16244` and `2306.01578` vs. `2309.12793` spread).
 5. **1-loop running coupling and LO BK kernel:** Full NLL BK (collinearly improved / NLO impact factor) and nuclear Woods–Saxon impact-parameter geometry are deferred beyond this partial result.
 

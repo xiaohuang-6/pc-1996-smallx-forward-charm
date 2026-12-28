@@ -14,13 +14,15 @@
 //      xg_dip(x, Q^2) = int^{Q^2} (dkT^2/kT^2) F_dip(x, kT^2).
 //   4. Exact LO DGLAP evolution (singlet + gluon + non-singlet valence, preserving momentum
 //      and quark-number sum rules) from arXiv:2312.12993 Table VII Param 2 (Q0=1.3 GeV),
-//      comparing linear DGLAP, GLR-MQ, and momentum-conserving Zhu-Ruan nonlinear terms.
+//      comparing linear DGLAP, GLR-MQ, literal printed Eqs. (3)-(6), and a gluon-moment-zeroed
+//      (m2(P_G)=0, residual singlet m2(P_q)=+17/4608 != 0) Zhu-Ruan test kernel.
 //   5. Exact kinematics mapping, Combridge LO gg/qqbar -> ccbar, exact hybrid on-shell/off-shell
 //      gg* -> ccbar matrix element (arXiv:2211.10142 lines 2047-2050 & 2089-2099, verified
-//      to match Combridge as kT -> 0), additive small-x + fixed-order matching, full
-//      uncertainty decomposition (scale, mc, PDF/IC, alpha_fr, VFNS, saturation, fragmentation,
-//      nuclear A), and deterministic charm -> nu_e / nu_tau / nu_mu yields at FASERnu,
-//      SND@LHC, FLArE/FPF, and FCC-hh (100 TeV).
+//      to match Combridge as kT -> 0), heuristic additive subtraction model prescription
+//      (NOT differential O(alpha_s^3) NLO matching), complete-sum 7-point scale variation,
+//      IR cutoff / quadrature sensitivity diagnostics, uncertainty decomposition, and
+//      deterministic charm -> nu_e / nu_tau yields at FASERnu, SND@LHC, FLArE/FPF, and
+//      separate 100 TeV spectra for FCC-hh.
 //
 // Compile: g++ -O3 -std=c++17 -Wall -Wextra -o pc1996_solver pc1996_solver.cpp
 // Usage:   ./pc1996_solver <output_dir>
@@ -809,8 +811,9 @@ double dglap_momentum(const std::vector<double>& y_grid, const std::vector<doubl
 // using exact plus-distribution subtraction, with optional nonlinear mode:
 //   mode 0: linear LO DGLAP
 //   mode 1: GLR-MQ (arXiv:2211.14094 Eq. (2): -81/16 as^2/(R^2 Q^2) int_x^1 dz/z G^2, -27/160 as^2/(R^2 Q^2) G^2)
-//   mode 2: Corrected momentum-conserving Zhu-Ruan-type (using exact x^2 P_G kernel with m2=0!)
-//   mode 3: Literally printed 2312.12993 Eqs. (3)-(6) (demonstrating exact momentum non-conservation!)
+//   mode 2: Gluon-moment-zeroed Zhu-Ruan test kernel (extra power of z => m2(P_G)=0,
+//           but leaves nonzero singlet moment m2(P_q)=+17/4608 in Sec. 8.1 convention!)
+//   mode 3: Literally printed 2312.12993 Eqs. (3)-(6) (demonstrating printed-equation momentum drift!)
 DGLAPState evolve_dglap(const Param2Set& p, double R_nl, int nl_mode,
                         const std::vector<double>& Q_save) {
     const int Ny = 240;
@@ -973,9 +976,9 @@ DGLAPState evolve_dglap(const Param2Set& p, double R_nl, int nl_mode,
                 }
                 dG[i] += -(81.0 / 16.0) * c_nl * int_g2;
             } else if ((nl_mode == 2 || nl_mode == 3) && R_nl > 0.0) {
-                // Zhu-Ruan from arXiv:2312.12993 Eqs. (3)-(6) (note: nl_mode==3 is literally
-                // printed formula with momentum violation; nl_mode==2 uses exact x^2 P_G form
-                // where gain-loss integrates identically to 0 for momentum sum rule!).
+                // Zhu-Ruan from arXiv:2312.12993 Eqs. (3)-(6) (nl_mode==3 is the literally
+                // printed formula; nl_mode==2 adds an extra power of z so m2(P_G)=0, while
+                // leaving nonzero quark-singlet moment m2(P_q)=+17/4608 != 0!).
                 double c_nl = (9.0 / (32.0 * PI * PI)) * (as * as) / (R_nl * R_nl * Q2);
                 double sum_g = 0.0, sum_q = 0.0;
                 // Integral over x1 in [x/2, 1/2] with y1 = ln(1/x1) in [ln 2, y + ln 2]
@@ -1005,12 +1008,12 @@ DGLAPState evolve_dglap(const Param2Set& p, double R_nl, int nl_mode,
                         double Pq_x1 = (1.0 / 192.0) * (2.0 - z) * (2.0 - z) *
                                        (38.0 - 51.0 * z + 34.0 * z * z);
                         // Note: dx1 * x1 * G_num^2 = dy1 * [x1 g(x1)]^2 = dy1 * G1^2!
-                        // For literal mode 3 (eqs 3-4): integrand has x * P_G = z * PG_x1 * G1^2
-                        // For momentum-conserving mode 2 (m2=0): integrand has z^2 * PG_x1 * G1^2!
+                        // For literal mode 3 (eqs 3-4): integrand has z * PG_x1 * G1^2 (m1 moment)
+                        // For mode 2: integrand has z^2 * PG_x1 * G1^2 (m2(P_G)=0, m2(P_q)=+17/4608 != 0!)
                         double wt = (nl_mode == 2) ? (z * z) : z;
                         sum_g += wk * sgn * wt * G1 * G1 * PG_x1;
-                        // Wait: for mode 2 singlet, keep 2312.12993's physical small-x suppression
-                        // and note P_q is NOT separately momentum-conserving (proved in Theorem 5).
+                        // Note: P_q is NOT separately momentum-conserving (m2 = +17/4608 != 0),
+                        // so mode 2 is NOT an exact total-momentum-conserving evolution.
                         sum_q += wk * sgn * wt * G1 * G1 * Pq_x1;
                     }
                 }
@@ -1129,7 +1132,7 @@ double M2_gg_hyb(double z1, double z2, double xi1, double pt2) {
 // mode = 0: collinear LO (gg + qqbar) with DGLAP PDF
 // mode = 1: collinear LO (gg only) with DGLAP PDF
 // mode = 2: hybrid kT-factorization (gg* -> ccbar) with UGD table (rcBK or rcBFKL) + DGLAP xg(x1)
-// mode = 3: collinear LO (gg only) using xg_dip(x2, muF) (exact matching subtraction term!)
+// mode = 3: collinear LO (gg only) using xg_dip(x2, muF) (heuristic model subtraction term; NOT exact O(alpha_s^3) NLO overlap!)
 double d2sig_dydpT(double y3, double pT, double mc, double sqrt_s, double muR_fac, double muF_fac,
                    int mode, const DGLAPState& dglap, const RunningCoupling& rc_hard,
                    const UGDTable* ugd = nullptr) {
@@ -1522,6 +1525,205 @@ void write_bk_summary(std::ostream& os, const BKResult& r, bool comma) {
     os << "    }" << (comma ? "," : "") << "\n";
 }
 
+// Rev-1 diagnostic helper: configurable (k_lo, k_hi, nk, nth, ny, clamp_F) for hybrid kT integral
+double d2sig_hyb_param(double y3, double pT, double mc, double sqrt_s, double muR_fac, double muF_fac,
+                       const DGLAPState& dglap, const RunningCoupling& rc_hard, const UGDTable& ugd,
+                       double k_lo, double k_hi, int nk, int nth, int ny, bool clamp_F) {
+    QuadRule gl_k = gauss_legendre(nk);
+    QuadRule gl_th = gauss_legendre(nth);
+    QuadRule gl_y = gauss_legendre(ny);
+    double m3T = std::sqrt(pT * pT + mc * mc);
+    double muR2 = muR_fac * muR_fac * m3T * m3T;
+    double muF = muF_fac * m3T;
+    double as = rc_hard.alpha_q2(muR2);
+    double pre_mb = 2.0 * pT * GEV2_TO_MB;
+    double lk_lo = std::log(k_lo), lk_hi = std::log(k_hi);
+    double mid_k = 0.5 * (lk_lo + lk_hi), hlf_k = 0.5 * (lk_hi - lk_lo);
+    double sum = 0.0;
+    for (int ik = 0; ik < nk; ++ik) {
+        double kT = std::exp(mid_k + hlf_k * gl_k.x[ik]);
+        double wk = 2.0 * gl_k.w[ik] * hlf_k;
+        double th_sum = 0.0;
+        for (int it = 0; it < nth; ++it) {
+            double th = 0.5 * PI * (gl_th.x[it] + 1.0);
+            double wt = 0.5 * gl_th.w[it];
+            double p4T2 = std::max(0.0, kT * kT + pT * pT - 2.0 * kT * pT * std::cos(th));
+            double m4T = std::sqrt(p4T2 + mc * mc);
+            double r1 = (sqrt_s - m3T * std::exp(y3)) / m4T;
+            double r2 = (sqrt_s - m3T * std::exp(-y3)) / m4T;
+            if (r1 <= 0.0 || r2 <= 0.0) continue;
+            double y4_lo_eff = std::max(-std::log(r2), y3 - 7.0);
+            double y4_hi_eff = std::min(std::log(r1), y3 + 7.0);
+            if (y4_hi_eff <= y4_lo_eff) continue;
+            double mid_y = 0.5 * (y4_lo_eff + y4_hi_eff);
+            double hlf_y = 0.5 * (y4_hi_eff - y4_lo_eff);
+            double y_sum = 0.0;
+            for (int iy = 0; iy < ny; ++iy) {
+                double y4 = mid_y + hlf_y * gl_y.x[iy];
+                double x1 = (m3T * std::exp(y3) + m4T * std::exp(y4)) / sqrt_s;
+                double x2 = (m3T * std::exp(-y3) + m4T * std::exp(-y4)) / sqrt_s;
+                if (x1 >= 1.0 || x2 >= 1.0 || x1 <= 0.0 || x2 <= 0.0) continue;
+                double Q2 = x1 * x2 * sqrt_s * sqrt_s;
+                double xi1 = (kT * kT) / Q2;
+                if (xi1 >= 0.999) continue;
+                double z1 = m3T * std::exp(-y3) / (x2 * sqrt_s);
+                double z2 = m3T * std::exp(y3) / (x1 * sqrt_s);
+                double pt2 = (pT * pT) / Q2;
+                double Y2 = std::log(0.01 / std::min(x2, 0.01));
+                double F2 = interp_ugd_F(ugd, Y2, kT);
+                if (clamp_F && F2 <= 0.0) continue;
+                double g1 = interp_dglap_Q(dglap, x1, muF, true);
+                double m2 = M2_gg_hyb(z1, z2, xi1, pt2);
+                y_sum += gl_y.w[iy] * hlf_y * (PI * as * as / (Q2 * Q2)) * g1 * F2 * m2;
+            }
+            th_sum += wt * y_sum;
+        }
+        sum += wk * th_sum;
+    }
+    return pre_mb * sum;
+}
+
+// Rev-1 diagnostic helper: separate gluon/singlet momentum moments at Q=100 GeV,
+// optionally splitting the y1 integral at y1=y to eliminate the sgn jump discontinuity.
+struct DglapSplitDiag {
+    double mom_S = 0.0;
+    double mom_G = 0.0;
+    double mom_tot = 0.0;
+    double xg_1e7 = 0.0;
+    double xS_1e7 = 0.0;
+};
+
+DglapSplitDiag evolve_dglap_split_diag(const Param2Set& p, double R_nl, int mode, bool split_quad) {
+    // mode: 0=lin, 1=PG_z2_only, 2=Pq_z2_only, 3=both_z2, 4=literal_z_both, 5=PG_minus_Pq_z2
+    const int Ny = 240;
+    const double y_max = 16.5;
+    const double dy = y_max / (Ny - 1);
+    std::vector<double> y_grid(Ny), x_grid(Ny);
+    for (int i = 0; i < Ny; ++i) { y_grid[i] = i * dy; x_grid[i] = std::exp(-y_grid[i]); }
+    std::vector<double> xS, xG; double Auv, Adv, Ag;
+    eval_param2_ic(p, x_grid, xS, xG, Auv, Adv, Ag);
+    RunningCoupling rc; rc.init_from_mz(AS_MZ, true, 1.0, 0.7);
+    double Q0 = 1.3, t0 = std::log(Q0 * Q0), t_end = std::log(100.0 * 100.0);
+    int n_steps = 400; double dt = (t_end - t0) / n_steps;
+    auto mom_one = [&](const std::vector<double>& f) {
+        double s = 0.0;
+        for (int i = 0; i + 1 < Ny; ++i)
+            s += 0.5 * dy * (std::exp(-y_grid[i]) * f[i] + std::exp(-y_grid[i + 1]) * f[i + 1]);
+        return s;
+    };
+    auto eval_seg = [&](const std::vector<double>& G, double x, double a, double b,
+                        double sgn, bool z2, double& sg, double& sq) {
+        if (b <= a + 1e-12) return;
+        int n1 = std::max(8, static_cast<int>(std::ceil((b - a) / (0.5 * dy))));
+        double dy1 = (b - a) / n1;
+        for (int k = 0; k <= n1; ++k) {
+            double wk = (k == 0 || k == n1) ? 0.5 * dy1 : dy1;
+            double y1 = a + k * dy1;
+            double x1 = std::exp(-y1);
+            double pos = y1 / dy;
+            int idx = std::min(static_cast<int>(pos), Ny - 2);
+            double fr = pos - idx;
+            double G1 = (1.0 - fr) * G[idx] + fr * G[idx + 1];
+            double z = x / x1;
+            double polyG = (2.0 - z) * (99.0 - 136.0 * z + 132.0 * z * z - 64.0 * z * z * z + 16.0 * z * z * z * z);
+            double PG_x1 = (27.0 / 64.0) * polyG / z;
+            double Pq_x1 = (1.0 / 192.0) * (2.0 - z) * (2.0 - z) * (38.0 - 51.0 * z + 34.0 * z * z);
+            double wt = z2 ? (z * z) : z;
+            sg += wk * sgn * wt * G1 * G1 * PG_x1;
+            sq += wk * sgn * wt * G1 * G1 * Pq_x1;
+        }
+    };
+    auto rhs = [&](const std::vector<double>& S, const std::vector<double>& G, double Q2,
+                   std::vector<double>& dS, std::vector<double>& dG) {
+        double as = rc.alpha_q2(Q2);
+        double nf = (Q2 >= MB_AAMQS * MB_AAMQS) ? 5.0 : (Q2 >= MC_AAMQS * MC_AAMQS ? 4.0 : 3.0);
+        double beta0 = 11.0 - (2.0 / 3.0) * nf;
+        double pref = as / (2.0 * PI);
+        dS.assign(Ny, 0.0); dG.assign(Ny, 0.0);
+        for (int i = 0; i < Ny; ++i) {
+            double y = y_grid[i], x = x_grid[i];
+            double omx = std::max(1.0 - x, 1e-15);
+            double Si = S[i], Gi = G[i];
+            double Iqq = 0.0, Iqg = 0.0, Igq = 0.0, Igg = 0.0;
+            double dSy = (i > 0 && i + 1 < Ny) ? (S[i + 1] - S[i - 1]) / (2.0 * dy)
+                                               : (i == 0 ? (S[1] - S[0]) / dy : (S[i] - S[i - 1]) / dy);
+            double dGy = (i > 0 && i + 1 < Ny) ? (G[i + 1] - G[i - 1]) / (2.0 * dy)
+                                               : (i == 0 ? (G[1] - G[0]) / dy : (G[i] - G[i - 1]) / dy);
+            for (int j = 0; j <= i; ++j) {
+                double w = (j == 0 || j == i) ? 0.5 * dy : dy;
+                double z = std::exp(-j * dy);
+                double Sj = S[i - j], Gj = G[i - j];
+                Iqq += w * CF * (((j == 0) ? (-2.0 * dSy) : (2.0 * z / (1.0 - z)) * (Sj - Si)) - z * (1.0 + z) * Sj);
+                Iqg += w * (2.0 * nf * TF) * z * (z * z + (1.0 - z) * (1.0 - z)) * Gj;
+                Igq += w * CF * (1.0 + (1.0 - z) * (1.0 - z)) * Sj;
+                Igg += w * 2.0 * CA * (((j == 0) ? (-Gi - dGy) : (z / (1.0 - z)) * (z * Gj - Gi)) + ((1.0 - z) + z * z * (1.0 - z)) * Gj);
+            }
+            Iqq += CF * (1.5 + 2.0 * std::log(omx)) * Si;
+            Igg += (2.0 * CA * std::log(omx) + 0.5 * beta0) * Gi;
+            dS[i] = pref * (Iqq + Iqg);
+            dG[i] = pref * (Igq + Igg);
+            if (mode != 0 && R_nl > 0.0) {
+                double c_nl = (9.0 / (32.0 * PI * PI)) * (as * as) / (R_nl * R_nl * Q2);
+                double sg = 0.0, sq = 0.0;
+                double y1_lo = std::log(2.0), y1_hi = std::min(y_max, y + std::log(2.0));
+                bool z2 = (mode != 4);
+                if (split_quad) {
+                    if (y > y1_lo) eval_seg(G, x, y1_lo, std::min(y, y1_hi), -1.0, z2, sg, sq);
+                    if (y1_hi > y) eval_seg(G, x, std::max(y, y1_lo), y1_hi, +1.0, z2, sg, sq);
+                } else if (y1_hi > y1_lo) {
+                    int n1 = std::max(8, static_cast<int>((y1_hi - y1_lo) / dy));
+                    double dy1 = (y1_hi - y1_lo) / n1;
+                    for (int k = 0; k <= n1; ++k) {
+                        double wk = (k == 0 || k == n1) ? 0.5 * dy1 : dy1;
+                        double y1 = y1_lo + k * dy1;
+                        double x1 = std::exp(-y1);
+                        double pos = y1 / dy;
+                        int idx = std::min(static_cast<int>(pos), Ny - 2);
+                        double fr = pos - idx;
+                        double G1 = (1.0 - fr) * G[idx] + fr * G[idx + 1];
+                        double z = x / x1;
+                        double sgn = (x1 <= x) ? 1.0 : -1.0;
+                        double polyG = (2.0 - z) * (99.0 - 136.0 * z + 132.0 * z * z - 64.0 * z * z * z + 16.0 * z * z * z * z);
+                        double PG_x1 = (27.0 / 64.0) * polyG / z;
+                        double Pq_x1 = (1.0 / 192.0) * (2.0 - z) * (2.0 - z) * (38.0 - 51.0 * z + 34.0 * z * z);
+                        double wt = z2 ? (z * z) : z;
+                        sg += wk * sgn * wt * G1 * G1 * PG_x1;
+                        sq += wk * sgn * wt * G1 * G1 * Pq_x1;
+                    }
+                }
+                if (mode == 1) { dG[i] += c_nl * sg; }
+                else if (mode == 2) { dS[i] += c_nl * sq; }
+                else if (mode == 3 || mode == 4) { dG[i] += c_nl * sg; dS[i] += c_nl * sq; }
+                else if (mode == 5) { dG[i] += c_nl * (sg - sq); dS[i] += c_nl * sq; }
+            }
+        }
+    };
+    std::vector<double> k1S, k1G, k2S, k2G, k3S, k3G, k4S, k4G, tS(Ny), tG(Ny);
+    for (int step = 1; step <= n_steps; ++step) {
+        double t = t0 + (step - 1) * dt;
+        rhs(xS, xG, std::exp(t), k1S, k1G);
+        for (int i = 0; i < Ny; ++i) { tS[i] = xS[i] + 0.5 * dt * k1S[i]; tG[i] = xG[i] + 0.5 * dt * k1G[i]; }
+        rhs(tS, tG, std::exp(t + 0.5 * dt), k2S, k2G);
+        for (int i = 0; i < Ny; ++i) { tS[i] = xS[i] + 0.5 * dt * k2S[i]; tG[i] = xG[i] + 0.5 * dt * k2G[i]; }
+        rhs(tS, tG, std::exp(t + 0.5 * dt), k3S, k3G);
+        for (int i = 0; i < Ny; ++i) { tS[i] = xS[i] + dt * k3S[i]; tG[i] = xG[i] + dt * k3G[i]; }
+        rhs(tS, tG, std::exp(t + dt), k4S, k4G);
+        for (int i = 0; i < Ny; ++i) {
+            xS[i] += (dt / 6.0) * (k1S[i] + 2.0 * k2S[i] + 2.0 * k3S[i] + k4S[i]);
+            xG[i] += (dt / 6.0) * (k1G[i] + 2.0 * k2G[i] + 2.0 * k3G[i] + k4G[i]);
+        }
+    }
+    double y7 = -std::log(1e-7);
+    double pos = y7 / dy; int idx = std::min(static_cast<int>(pos), Ny - 2); double fr = pos - idx;
+    DglapSplitDiag out;
+    out.mom_S = mom_one(xS);
+    out.mom_G = mom_one(xG);
+    out.mom_tot = out.mom_S + out.mom_G;
+    out.xg_1e7 = (1.0 - fr) * xG[idx] + fr * xG[idx + 1];
+    out.xS_1e7 = (1.0 - fr) * xS[idx] + fr * xS[idx + 1];
+    return out;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -1625,9 +1827,11 @@ int main(int argc, char** argv) {
     add_cfg("AAMQS_MV_heavy_e",     true, true, false, 0.1650, 1.099, 3.813, 0.7, 18.740);
     add_cfg("AAMQS_MV_heavy_h",     true, true, false, 0.1470, 1.074, 4.355, 1.0, 19.774);
     add_cfg("AAMQS_MV_heavy_e_LIN", true, true, false, 0.1650, 1.099, 3.813, 0.7, 18.740, true, false);
-    // Nuclear targets per-nucleon normalization: Qs0A^2 = c_A * A^(1/3) * Qs0p^2,
-    // sigma0_eff = sigma0_p / (c_A * A^(1/3)), guaranteeing exact R_pA -> 1.000 in the
-    // dilute r -> 0 (high-kT) limit while producing real saturation shadowing for kT <= QsA!
+    // Nuclear targets per-nucleon area scaling: Qs0A^2 = c_A * A^(1/3) * Qs0p^2,
+    // sigma0_eff = sigma0_p / (c_A * A^(1/3)). Note: because AAMQS_MV_heavy_e has gamma = 1.099 != 1,
+    // the initial (Y=0) dilute (r -> 0) per-nucleon dipole ratio tends to (c_A * A^(1/3))^(gamma - 1)
+    // (1.1926 for Pb208, 1.1878 for W184, 1.1090 for W184 c_A=0.5, 1.0910 for N14), NOT 1.000!
+    // Nuclear R_pA ratios are therefore model diagnostics only.
     add_cfg("NUC_N14_c1",  true, true, false, 0.1650, 1.099, 3.813, 0.7, 18.740 / (1.0 * std::cbrt(14.0)),  false, false, false, 0.2, 14.0,  1.0);
     add_cfg("NUC_W184_c1", true, true, false, 0.1650, 1.099, 3.813, 0.7, 18.740 / (1.0 * std::cbrt(184.0)), false, false, false, 0.2, 184.0, 1.0);
     add_cfg("NUC_W184_c05",true, true, false, 0.1650, 1.099, 3.813, 0.7, 18.740 / (0.5 * std::cbrt(184.0)), false, false, false, 0.2, 184.0, 0.5);
@@ -1648,6 +1852,17 @@ int main(int argc, char** argv) {
         std::cerr << "  done " << c.name << " Qs2(x=1e-7,Y=" << phys_runs.back().Y_hist[i7] << ")=" << q7 << "\n";
     }
 
+    // Dilute per-nucleon dipole ratios diagnostic (Y=0 small-r & evolved Y=11.51 small-r)
+    auto find_bk = [&](const std::string& nm) -> const BKResult* {
+        for (const auto& pr : phys_runs) if (pr.cfg.name == nm) return &pr;
+        return nullptr;
+    };
+    const BKResult* bk_p   = find_bk("AAMQS_MV_heavy_e");
+    const BKResult* bk_pb  = find_bk("NUC_Pb208_c1");
+    const BKResult* bk_w   = find_bk("NUC_W184_c1");
+    const BKResult* bk_w05 = find_bk("NUC_W184_c05");
+    const BKResult* bk_n14 = find_bk("NUC_N14_c1");
+
     // Write rcbk_evolution.json
     {
         std::ofstream os(out_dir + "/rcbk_evolution.json");
@@ -1656,6 +1871,33 @@ int main(int argc, char** argv) {
            << gbw_max_rel_err << ",\n";
         os << "  \"save_Ys\": "; write_vec(os, save_Ys, 8); os << ",\n";
         os << "  \"kT_grid\": "; write_vec(os, kT_grid, 8); os << ",\n";
+        os << "  \"dilute_per_nucleon_dipole_ratios\": {\n";
+        os << "    \"normalization_note\": \"With sigma0_eff = sigma0_p / (c_A A^(1/3)) and gamma = 1.099, the Y=0 dilute r->0 per-nucleon dipole ratio tends to (c_A A^(1/3))^(gamma-1) (1.1926 for Pb208), NOT 1.0. Evolution also alters small-r scaling at Y=11.51. Nuclear R_pA and sat/lin ratios are model diagnostics only.\",\n";
+        os << std::setprecision(8) << std::defaultfloat;
+        os << "    \"gamma_heavy_e\": " << bk_p->cfg.gamma << ",\n";
+        os << "    \"r_probe_y0\": [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.1, 1.0],\n";
+        auto emit_dil = [&](const char* key, const BKResult* bkA, bool comma) {
+            std::vector<double> r_y0 = {1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.1, 1.0};
+            std::vector<double> rat0;
+            for (double rv : r_y0) {
+                double np0 = eval_ic(bk_p->cfg, rv, bk_p->rc.lam3);
+                double nA0 = eval_ic(bkA->cfg, rv, bkA->rc.lam3);
+                rat0.push_back((bkA->cfg.sigma0_mb * nA0) / (bk_p->cfg.sigma0_mb * np0));
+            }
+            double an_rat = std::pow(bkA->cfg.c_A * std::cbrt(bkA->cfg.A_nuc), bk_p->cfg.gamma - 1.0);
+            double rat_y11_rmin = (bkA->cfg.sigma0_mb * bkA->N_saved[5][0]) / (bk_p->cfg.sigma0_mb * bk_p->N_saved[5][0]);
+            double rat_y11_r40  = (bkA->cfg.sigma0_mb * bkA->N_saved[5][40]) / (bk_p->cfg.sigma0_mb * bk_p->N_saved[5][40]);
+            os << "    \"" << key << "\": {\"analytic_y0_dilute\": " << an_rat
+               << ", \"y0_ratios\": "; write_vec(os, rat0, 8);
+            os << std::setprecision(8) << std::defaultfloat;
+            os << ", \"y11p51_r_1e7\": " << rat_y11_rmin
+               << ", \"y11p51_r_grid40\": " << rat_y11_r40 << "}" << (comma ? "," : "") << "\n";
+        };
+        emit_dil("NUC_N14_c1", bk_n14, true);
+        emit_dil("NUC_W184_c1", bk_w, true);
+        emit_dil("NUC_W184_c05", bk_w05, true);
+        emit_dil("NUC_Pb208_c1", bk_pb, false);
+        os << "  },\n";
         os << "  \"convergence_runs\": {\n";
         for (size_t i = 0; i < conv_runs.size(); ++i) {
             write_bk_summary(os, conv_runs[i], i + 1 < conv_runs.size());
@@ -1726,11 +1968,36 @@ int main(int argc, char** argv) {
     }
     std::cerr << "  done all DGLAP/GLR-MQ/ZR evolutions (" << dglap_runs.size() << " runs)\n";
 
+    // Separate gluon/singlet momentum-moment diagnostics (unsplit legacy vs split at y1=y)
+    std::vector<std::tuple<std::string, int>> split_specs = {
+        {"linear_R3p0", 0}, {"zr_PG_z2_only_R0p4", 1}, {"zr_Pq_z2_only_R0p4", 2},
+        {"zrcorr_both_z2_R0p4", 3}, {"zr_literal_z_R0p4", 4}, {"zr_PG_minus_Pq_z2_R0p4", 5}
+    };
+    std::vector<std::tuple<std::string, DglapSplitDiag, DglapSplitDiag>> split_res;
+    for (const auto& [sn, sm] : split_specs) {
+        auto u = evolve_dglap_split_diag(TAB7_PARAM2.back(), 0.4, sm, false);
+        auto s = evolve_dglap_split_diag(TAB7_PARAM2.back(), 0.4, sm, true);
+        split_res.push_back({sn, u, s});
+    }
+
     {
         std::ofstream os(out_dir + "/dglap_zr_evolution.json");
         os << "{\n";
         os << "  \"Q_save\": "; write_vec(os, Q_save, 6); os << ",\n";
         os << "  \"x_probe\": "; write_vec(os, x_probe, 6); os << ",\n";
+        os << "  \"conservation_note\": \"Conservation finding is limited to the discrepancy in the literally printed equations (arXiv:2312.12993 Eqs. (3)-(6), (8)-(9)). Legacy zrcorr_* keys apply an extra factor of z to BOTH PG and Pq, which zeroes only m2(P_G)=0 while leaving nonzero singlet moment m2(P_q)=+17/4608 in the Sec. 8.1 convention. With split-interval quadrature at x1=x, the +0.0033 unsplit drift disappears, isolating +0.000130 from m2(P_q)=+17/4608.\",\n";
+        os << "  \"dglap_moment_split_R0p4_Q100\": {\n";
+        for (size_t i = 0; i < split_res.size(); ++i) {
+            const auto& [sn, u, s] = split_res[i];
+            os << std::setprecision(10) << std::defaultfloat;
+            os << "    \"" << sn << "\": {\n";
+            os << "      \"unsplit\": {\"mom_S\": " << u.mom_S << ", \"mom_G\": " << u.mom_G
+               << ", \"mom_tot\": " << u.mom_tot << ", \"xg_1e7\": " << u.xg_1e7 << ", \"xS_1e7\": " << u.xS_1e7 << "},\n";
+            os << "      \"split\":   {\"mom_S\": " << s.mom_S << ", \"mom_G\": " << s.mom_G
+               << ", \"mom_tot\": " << s.mom_tot << ", \"xg_1e7\": " << s.xg_1e7 << ", \"xS_1e7\": " << s.xS_1e7 << "}\n";
+            os << "    }" << (i + 1 < split_res.size() ? ",\n" : "\n");
+        }
+        os << "  },\n";
         os << "  \"runs\": {\n";
         for (size_t ir = 0; ir < dglap_runs.size(); ++ir) {
             const auto& [name, st] = dglap_runs[ir];
@@ -1815,8 +2082,18 @@ int main(int argc, char** argv) {
     auto g_hyb_pb_13p6   = eval_grid(13600.0, 1.5, 1.0, 1.0, 2, dglap_base, u_pb208, y_spec, pT_spec);
     auto g_hyb_n14_13p6  = eval_grid(13600.0, 1.5, 1.0, 1.0, 2, dglap_base, u_n14, y_spec, pT_spec);
 
-    // Matched grids: dsigma_match = K_NLO_FO * dsigma_LO + [dsigma_hyb(F) - dsigma_LO_dip(xg_dip)]
-    // (clamped to >= 0 when subtraction exceeds LO at extreme y)
+    // Heuristic additive subtraction model prescription (NOT differential O(alpha_s^3) NLO matching!):
+    // dsigma_comb = max(0, K_NLO_FO * dsigma_LO + dsigma_hyb(F_dip) - dsigma_LO_dip(xg_dip))
+    // (legacy JSON keys matched_* retained for continuity; see prescription_note).
+    auto count_neg = [&](const std::vector<std::vector<double>>& fo,
+                         const std::vector<std::vector<double>>& hyb,
+                         const std::vector<std::vector<double>>& sub) {
+        int nc = 0;
+        for (size_t iy = 0; iy < fo.size(); ++iy)
+            for (size_t ip = 0; ip < fo[iy].size(); ++ip)
+                if (K_NLO_FO * fo[iy][ip] + (hyb[iy][ip] - sub[iy][ip]) < 0.0) ++nc;
+        return nc;
+    };
     auto make_matched = [&](const std::vector<std::vector<double>>& fo,
                             const std::vector<std::vector<double>>& hyb,
                             const std::vector<std::vector<double>>& sub) {
@@ -1830,6 +2107,8 @@ int main(int argc, char** argv) {
     };
     auto g_match_sat_13p6 = make_matched(g_lo_13p6, g_hyb_hve_13p6, g_sub_hve_13p6);
     auto g_match_lin_13p6 = make_matched(g_lo_13p6, g_hyb_lin_13p6, g_sub_lin_13p6);
+    int nclip_sat_13p6 = count_neg(g_lo_13p6, g_hyb_hve_13p6, g_sub_hve_13p6);
+    int nclip_lin_13p6 = count_neg(g_lo_13p6, g_hyb_lin_13p6, g_sub_lin_13p6);
     auto g_fo_nlo_13p6 = g_lo_13p6;
     for (auto& row : g_fo_nlo_13p6) for (double& v : row) v *= K_NLO_FO;
 
@@ -1859,6 +2138,8 @@ int main(int argc, char** argv) {
     auto g_sub_lin_14 = eval_grid(14000.0, 1.5, 1.0, 1.0, 3, dglap_base, u_hve_lin, y_spec, pT_spec);
     auto g_match_sat_14 = make_matched(g_lo_14, g_hyb_hve_14, g_sub_hve_14);
     auto g_match_lin_14 = make_matched(g_lo_14, g_hyb_lin_14, g_sub_lin_14);
+    int nclip_sat_14 = count_neg(g_lo_14, g_hyb_hve_14, g_sub_hve_14);
+    int nclip_lin_14 = count_neg(g_lo_14, g_hyb_lin_14, g_sub_lin_14);
     auto g_fo_nlo_14 = g_lo_14;
     for (auto& row : g_fo_nlo_14) for (double& v : row) v *= K_NLO_FO;
 
@@ -1895,14 +2176,66 @@ int main(int argc, char** argv) {
     auto nu_flare_lin  = compute_neutrino_yields(det_flare_3ab,   y_spec, pT_spec, g_match_lin_14, 1, 0.035);
     auto nu_flare_fo   = compute_neutrino_yields(det_flare_3ab,   y_spec, pT_spec, g_fo_nlo_14, 1, 0.035);
 
-    // Full uncertainty decomposition on FASERnu 200 fb^-1 hybrid + matched yields
-    std::vector<double> scale_vars_fo, scale_vars_hyb;
+    // Full uncertainty decomposition on FASERnu 200 fb^-1: separate FO, hybrid, subtraction, AND complete additive sum
+    std::vector<double> scale_vars_fo, scale_vars_hyb, scale_vars_sub, scale_vars_comb_clip, scale_vars_comb_unclip;
+    std::vector<int> scale_vars_comb_nclip;
     for (auto [mr, mf] : scales7) {
         auto gfo = eval_grid(13600.0, 1.5, mr, mf, 0, dglap_base, nullptr, y_spec, pT_spec);
         for (auto& row : gfo) for (double& v : row) v *= K_NLO_FO;
-        scale_vars_fo.push_back(compute_neutrino_yields(det_fasernu_200, y_spec, pT_spec, gfo, 1, 0.035).total_nue);
+        double yfo = compute_neutrino_yields(det_fasernu_200, y_spec, pT_spec, gfo, 1, 0.035).total_nue;
         auto ghyb = eval_grid(13600.0, 1.5, mr, mf, 2, dglap_base, u_hve, y_spec, pT_spec);
-        scale_vars_hyb.push_back(compute_neutrino_yields(det_fasernu_200, y_spec, pT_spec, ghyb, 1, 0.035).total_nue);
+        double yhyb = compute_neutrino_yields(det_fasernu_200, y_spec, pT_spec, ghyb, 1, 0.035).total_nue;
+        auto gsub = eval_grid(13600.0, 1.5, mr, mf, 3, dglap_base, u_hve, y_spec, pT_spec);
+        double ysub = compute_neutrino_yields(det_fasernu_200, y_spec, pT_spec, gsub, 1, 0.035).total_nue;
+        auto gcomb = gfo;
+        int ncl = 0;
+        for (size_t iy = 0; iy < gfo.size(); ++iy) {
+            for (size_t ip = 0; ip < gfo[iy].size(); ++ip) {
+                double val = gfo[iy][ip] + ghyb[iy][ip] - gsub[iy][ip];
+                if (val < 0.0) ++ncl;
+                gcomb[iy][ip] = std::max(0.0, val);
+            }
+        }
+        double yclip = compute_neutrino_yields(det_fasernu_200, y_spec, pT_spec, gcomb, 1, 0.035).total_nue;
+        scale_vars_fo.push_back(yfo);
+        scale_vars_hyb.push_back(yhyb);
+        scale_vars_sub.push_back(ysub);
+        scale_vars_comb_clip.push_back(yclip);
+        scale_vars_comb_unclip.push_back(yfo + yhyb - ysub);
+        scale_vars_comb_nclip.push_back(ncl);
+    }
+
+    // IR cutoff, upper cutoff, quadrature refinement, and F_dip clamping sensitivity (FASERnu 200 fb^-1)
+    std::cerr << "  computing k_lo / quadrature sensitivity diagnostics...\n";
+    struct SensCfg { std::string label; double klo, khi; int nk, nth, ny; bool clampF; };
+    std::vector<SensCfg> sens_cfgs = {
+        {"orig_0.15_25_20x12x24_clamp",   0.15, 25.0, 20, 12, 24, true},
+        {"ref_0.15_25_64x20x32_clamp",    0.15, 25.0, 64, 20, 32, true},
+        {"ref_0.15_25_96x20x32_clamp",    0.15, 25.0, 96, 20, 32, true},
+        {"ref_0.08_25_64x20x32_clamp",    0.08, 25.0, 64, 20, 32, true},
+        {"ref_0.08_25_96x20x32_clamp",    0.08, 25.0, 96, 20, 32, true},
+        {"ref_0.08_50_48x18x32_clamp",    0.08, 50.0, 48, 18, 32, true},
+        {"ref_0.25_25_48x18x32_clamp",    0.25, 25.0, 48, 18, 32, true},
+        {"ref_0.50_25_48x18x32_clamp",    0.50, 25.0, 48, 18, 32, true},
+        {"ref_0.15_25_48x18x32_noclamp",  0.15, 25.0, 48, 18, 32, false},
+        {"ref_0.08_25_48x18x32_noclamp",  0.08, 25.0, 48, 18, 32, false},
+    };
+    struct SensRow { std::string label; double klo, khi; int nk, nth, ny; bool clampF; double sat_nue, lin_nue; };
+    std::vector<SensRow> sens_rows;
+    for (const auto& sc : sens_cfgs) {
+        std::vector<std::vector<double>> gs(y_spec.size(), std::vector<double>(pT_spec.size(), 0.0));
+        auto gl = gs;
+        for (size_t iy = 0; iy < y_spec.size(); ++iy) {
+            for (size_t ip = 0; ip < pT_spec.size(); ++ip) {
+                gs[iy][ip] = d2sig_hyb_param(y_spec[iy], pT_spec[ip], 1.5, 13600.0, 1.0, 1.0,
+                                             dglap_base, rc_hard, *u_hve, sc.klo, sc.khi, sc.nk, sc.nth, sc.ny, sc.clampF);
+                gl[iy][ip] = d2sig_hyb_param(y_spec[iy], pT_spec[ip], 1.5, 13600.0, 1.0, 1.0,
+                                             dglap_base, rc_hard, *u_hve_lin, sc.klo, sc.khi, sc.nk, sc.nth, sc.ny, sc.clampF);
+            }
+        }
+        double ns = compute_neutrino_yields(det_fasernu_200, y_spec, pT_spec, gs, 1, 0.035).total_nue;
+        double nl = compute_neutrino_yields(det_fasernu_200, y_spec, pT_spec, gl, 1, 0.035).total_nue;
+        sens_rows.push_back({sc.label, sc.klo, sc.khi, sc.nk, sc.nth, sc.ny, sc.clampF, ns, nl});
     }
     std::vector<double> mc_vals = {1.27, 1.30, 1.50, 1.70};
     std::vector<double> mc_vars_fo, mc_vars_hyb;
@@ -1952,6 +2285,9 @@ int main(int argc, char** argv) {
         std::ofstream os(out_dir + "/charm_and_neutrino.json");
         os << "{\n";
         os << "  \"K_NLO_FO\": " << K_NLO_FO << ",\n";
+        os << "  \"prescription_note\": \"Legacy JSON keys matched_* denote a heuristic additive subtraction model prescription max(0, K_NLO_FO * LO + hyb(F_dip) - LO_dip(xg_dip)), NOT a differential O(alpha_s^3) NLO matching. Known mismatches: constant K_NLO=2.5, k_lo=0.15 vs kT_grid[0]=0.08, k_hi=25.0 vs muF, positive-only F_dip clamping, and pointwise clipping. grids_100TeV_FCC_mb_GeV contains separate spectra only.\",\n";
+        os << "  \"clip_counts\": {\"13p6TeV_sat\": " << nclip_sat_13p6 << ", \"13p6TeV_lin\": " << nclip_lin_13p6
+           << ", \"14TeV_sat\": " << nclip_sat_14 << ", \"14TeV_lin\": " << nclip_lin_14 << "},\n";
         os << "  \"y_spec\": "; write_vec(os, y_spec, 6); os << ",\n";
         os << "  \"pT_spec\": "; write_vec(os, pT_spec, 6); os << ",\n";
         os << "  \"E_edges\": "; write_vec(os, nu_fo_pet.E_edges, 6); os << ",\n";
@@ -2009,6 +2345,15 @@ int main(int argc, char** argv) {
         os << "    \"scale_7pt_labels\": [\"0.5,0.5\", \"0.5,1.0\", \"1.0,0.5\", \"1.0,1.0\", \"1.0,2.0\", \"2.0,1.0\", \"2.0,2.0\"],\n";
         os << "    \"scale_7pt_fo_nue\": "; write_vec(os, scale_vars_fo, 8); os << ",\n";
         os << "    \"scale_7pt_hyb_nue\": "; write_vec(os, scale_vars_hyb, 8); os << ",\n";
+        os << "    \"scale_7pt_sub_nue\": "; write_vec(os, scale_vars_sub, 8); os << ",\n";
+        os << "    \"scale_7pt_comb_clip_nue\": "; write_vec(os, scale_vars_comb_clip, 8); os << ",\n";
+        os << "    \"scale_7pt_comb_unclip_nue\": "; write_vec(os, scale_vars_comb_unclip, 8); os << ",\n";
+        os << "    \"scale_7pt_comb_nclip\": [";
+        for (size_t i = 0; i < scale_vars_comb_nclip.size(); ++i) {
+            if (i > 0) os << ", ";
+            os << scale_vars_comb_nclip[i];
+        }
+        os << "],\n";
         os << "    \"mc_vals\": "; write_vec(os, mc_vals, 4); os << ",\n";
         os << "    \"mc_fo_nue\": "; write_vec(os, mc_vars_fo, 8); os << ",\n";
         os << "    \"mc_hyb_nue\": "; write_vec(os, mc_vars_hyb, 8); os << ",\n";
@@ -2020,7 +2365,19 @@ int main(int argc, char** argv) {
         os << "],\n";
         os << "    \"ic_hyb_nue\": "; write_vec(os, ic_nue, 8); os << ",\n";
         os << "    \"ic_hyb_nutau\": "; write_vec(os, ic_nutau, 8); os << "\n";
-        os << "  }\n}\n";
+        os << "  },\n";
+        os << "  \"klo_quad_sensitivity_FASERnu200\": [\n";
+        for (size_t i = 0; i < sens_rows.size(); ++i) {
+            const auto& r = sens_rows[i];
+            os << std::setprecision(8) << std::defaultfloat;
+            os << "    {\"label\": \"" << r.label << "\", \"k_lo\": " << r.klo << ", \"k_hi\": " << r.khi
+               << ", \"nk\": " << r.nk << ", \"nth\": " << r.nth << ", \"ny\": " << r.ny
+               << ", \"clamp_F\": " << (r.clampF ? "true" : "false")
+               << ", \"sat_nue\": " << r.sat_nue << ", \"lin_nue\": " << r.lin_nue
+               << ", \"lin_over_sat\": " << (r.lin_nue / std::max(r.sat_nue, 1e-30)) << "}"
+               << (i + 1 < sens_rows.size() ? ",\n" : "\n");
+        }
+        os << "  ]\n}\n";
     }
 
     std::cerr << "[PC-1996] DONE. FASERnu200 matched_sat_pet nu_e=" << nu_mat_sat_p.total_nue

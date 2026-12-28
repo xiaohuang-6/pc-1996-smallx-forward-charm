@@ -345,9 +345,25 @@ def run_primary_source_audit():
     m1_q23, m2_q23, sym_q23 = moments(Pq_2312)
     m1_q99, m2_q99, sym_q99 = moments(Pq_9907)
     m1_q01, m2_q01, sym_q01 = moments(Pq_0102)
+    m2_sum_2312 = str(sp.simplify(sp.sympify(m2_g23) + sp.sympify(m2_q23)))
+    m2_sum_9907 = str(sp.simplify(sp.sympify(m2_g99) + sp.sympify(m2_q99)))
 
     m0_q23 = str(sp.simplify(sp.integrate(sp.simplify(Pq_2312.subs(x, 2 * z * x1) * x1), (z, sp.Rational(1, 2), 1)) - sp.integrate(sp.simplify(Pq_2312.subs(x, 2 * z * x1) * x1), (z, 0, sp.Rational(1, 2)))))
     m0_q99 = str(sp.simplify(sp.integrate(sp.simplify(Pq_9907.subs(x, 2 * z * x1) * x1), (z, sp.Rational(1, 2), 1)) - sp.integrate(sp.simplify(Pq_9907.subs(x, 2 * z * x1) * x1), (z, 0, sp.Rational(1, 2)))))
+
+    # Exact dilute Y=0 per-nucleon dipole ratio (sigma0_eff * N_A) / (sigma0_p * N_p)
+    # as r -> 0 for AAMQS_MV_heavy_e (gamma = 1.099, sigma0_eff = sigma0_p / (c_A * A^(1/3)))
+    gamma_hve = 1.099
+    dilute_targets = {
+        "NUC_N14_c1": (14.0, 1.0),
+        "NUC_W184_c1": (184.0, 1.0),
+        "NUC_W184_c05": (184.0, 0.5),
+        "NUC_Pb208_c1": (208.0, 1.0),
+    }
+    dilute_ratios = {
+        nm: round((cA * (A ** (1.0 / 3.0))) ** (gamma_hve - 1.0), 6)
+        for nm, (A, cA) in dilute_targets.items()
+    }
 
     # Verify Table VII Param 2 R=0.6 u_v(x) negativity at high x
     p06 = dict(Buv=0.10342, Cuv=2.501855, Duv=232.987381, Euv=-238.165353)
@@ -374,18 +390,22 @@ def run_primary_source_audit():
         "checked_by_calculation": [
             {
                 "source": "arXiv:2312.12993 Eqs. (3)-(6), (8)-(9) (PDF pp.3-4)",
-                "claim": "Gluon recombination kernel PG_2312 momentum moment: m1 (d/dlnQ^2 int dx xG) vs m2",
+                "claim": "Printed-equation discrepancy in PG_2312 and Pq_2312 moments (m1 as printed; extra power of z zeroes only PG m2 while leaving singlet m2 = 17/4608 != 0)",
                 "m1_gain_minus_loss": m1_g23,
                 "m2_gain_minus_loss": m2_g23,
+                "m2_singlet_Pq_2312": m2_q23,
+                "m2_sum_PG_plus_Pq_2312": m2_sum_2312,
                 "z_P_over_1mz_symmetric": sym_g23,
                 "momentum_conserved_as_printed_eq3_eq5": (m1_g23 == "0"),
-                "discrepancy_detected": (m1_g23 != "0" and m2_g23 == "0"),
+                "total_momentum_conserved_with_extra_z": (m2_sum_2312 == "0"),
+                "discrepancy_detected": (m1_g23 != "0" and m2_g23 == "0" and m2_sum_2312 != "0"),
             },
             {
                 "source": "hep-ph/9907330 Eqs. (19.a)-(19.b) & hep-ph/0406213 Table 1",
-                "claim": "Original Zhu-Ruan gluon kernel PG_9907 vs 2312.12993 Eq. (5)",
+                "claim": "Original Zhu-Ruan gluon kernel PG_9907 vs 2312.12993 Eq. (5) (printed-equation m1 and extra-z m2_sum)",
                 "m1_gain_minus_loss": m1_g99,
                 "m2_gain_minus_loss": m2_g99,
+                "m2_sum_PG_plus_Pq_9907": m2_sum_9907,
                 "z_P_over_1mz_symmetric": sym_g99,
                 "ratio_PG2312_to_PG9907_at_z_half": str(sp.simplify((PG_2312 / PG_9907).subs(x, x1))),
                 "ratio_PG2312_to_PG9907_at_z_zero": str(sp.simplify((x * PG_2312).subs(x, 0) / (x * PG_9907).subs(x, 0))),
@@ -417,6 +437,13 @@ def run_primary_source_audit():
                 "lam5_GeV": float(lam5), "lam4_GeV": float(lam4), "lam3_GeV": float(lam3),
                 "continuity_err_mc": match_err_mc, "continuity_err_mb": match_err_mb,
                 "continuous_ok": bool(match_err_mc < 1e-70 and match_err_mb < 1e-70),
+            },
+            {
+                "source": "Model IC scaling (AAMQS_MV_heavy_e gamma = 1.099, sigma0_eff = sigma0_p / (c_A A^(1/3)))",
+                "claim": "Exact Y=0 dilute (r -> 0) per-nucleon dipole ratio equals (c_A A^(1/3))^(gamma - 1), NOT 1.0",
+                "gamma_heavy_e": gamma_hve,
+                "dilute_y0_ratios": dilute_ratios,
+                "pb208_equals_unity": bool(abs(dilute_ratios["NUC_Pb208_c1"] - 1.0) < 1e-6),
             },
         ],
         "manual_reading_only": [
